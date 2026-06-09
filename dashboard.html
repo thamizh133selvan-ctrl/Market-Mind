@@ -1,0 +1,2496 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Market Mind</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,600;1,9..144,300&family=DM+Sans:wght@300;400;500&display=swap');
+
+        :root {
+            --bg: #0a0a0f;
+            --bg2: #111118;
+            --bg3: #18181f;
+            --bg4: #1e1e28;
+            --border: rgba(255, 255, 255, 0.07);
+            --border2: rgba(255, 255, 255, 0.13);
+            --text: #e8e8f0;
+            --muted: #7a7a8e;
+            --dim: #444458;
+            --accent: #7c6af7;
+            --accent2: #a78bfa;
+            --ag: rgba(124, 106, 247, 0.15);
+            --teal: #2dd4bf;
+            --amber: #f59e0b;
+            --green: #34d399;
+            --coral: #f87171;
+            --blue: #60a5fa;
+            --pink: #f472b6;
+            --sans: 'DM Sans', sans-serif;
+            --serif: 'Fraunces', serif;
+            --mono: 'DM Mono', monospace;
+        }
+
+        .lm {
+            --bg: #f4f4fb;
+            --bg2: #fff;
+            --bg3: #ededf5;
+            --bg4: #e4e4ef;
+            --border: rgba(0, 0, 0, 0.08);
+            --border2: rgba(0, 0, 0, 0.13);
+            --text: #1a1a2e;
+            --muted: #666680;
+            --dim: #c8c8de;
+            --accent: #6c5ce7;
+            --accent2: #8b7af5;
+            --ag: rgba(108, 92, 231, 0.1);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0
+        }
+
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: var(--sans);
+            min-height: 100vh;
+            overflow-x: hidden;
+            transition: background .3s, color .3s
+        }
+
+        body:not(.lm)::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background-image: linear-gradient(rgba(124, 106, 247, .025) 1px, transparent 1px), linear-gradient(90deg, rgba(124, 106, 247, .025) 1px, transparent 1px);
+            background-size: 44px 44px;
+            pointer-events: none;
+            z-index: 0
+        }
+
+        body:not(.lm)::after {
+            content: '';
+            position: fixed;
+            top: -20%;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 900px;
+            height: 500px;
+            background: radial-gradient(ellipse, rgba(124, 106, 247, .09) 0%, transparent 70%);
+            pointer-events: none;
+            z-index: 0
+        }
+
+        .app {
+            position: relative;
+            z-index: 1;
+            max-width: 980px;
+            margin: 0 auto;
+            padding: 0 20px 80px
+        }
+
+        /* TOP BAR */
+        .top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 26px 0 0
+        }
+
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: var(--ag);
+            border: 1px solid rgba(124, 106, 247, .3);
+            border-radius: 20px;
+            padding: 4px 13px;
+            font-family: var(--mono);
+            font-size: 10px;
+            color: var(--accent2);
+            letter-spacing: .08em
+        }
+
+        .bdot {
+            width: 6px;
+            height: 6px;
+            background: var(--accent);
+            border-radius: 50%;
+            animation: pulse 2s infinite
+        }
+
+        @keyframes pulse {
+
+            0%,
+            100% {
+                opacity: 1;
+                transform: scale(1)
+            }
+
+            50% {
+                opacity: .5;
+                transform: scale(.8)
+            }
+        }
+
+        .tbtn {
+            background: var(--bg3);
+            border: 1px solid var(--border2);
+            color: var(--muted);
+            border-radius: 8px;
+            padding: 6px 12px;
+            cursor: pointer;
+            font-size: 12px;
+            font-family: var(--sans);
+            transition: all .2s
+        }
+
+        .tbtn:hover {
+            border-color: var(--accent);
+            color: var(--accent2)
+        }
+
+        /* HEADER */
+        header {
+            text-align: center;
+            padding: 28px 0 26px
+        }
+
+        h1 {
+            font-family: var(--serif);
+            font-size: clamp(24px, 5vw, 46px);
+            font-weight: 300;
+            line-height: 1.1;
+            letter-spacing: -.02em;
+            margin-bottom: 8px
+        }
+
+        h1 em {
+            font-style: italic;
+            color: var(--accent2)
+        }
+
+        .tagline {
+            font-size: 13px;
+            color: var(--muted);
+            font-weight: 300
+        }
+
+        /* TABS */
+        .tab-bar {
+            display: flex;
+            gap: 3px;
+            background: var(--bg3);
+            border-radius: 10px;
+            padding: 3px;
+            margin-bottom: 16px;
+            border: 1px solid var(--border)
+        }
+
+        .tab {
+            flex: 1;
+            padding: 7px 8px;
+            border: none;
+            background: transparent;
+            color: var(--muted);
+            font-family: var(--sans);
+            font-size: 12px;
+            border-radius: 7px;
+            cursor: pointer;
+            transition: all .2s;
+            text-align: center;
+            white-space: nowrap
+        }
+
+        .tab.active {
+            background: var(--accent);
+            color: #fff
+        }
+
+        .tab-panel {
+            display: none
+        }
+
+        .tab-panel.active {
+            display: block
+        }
+
+        /* INPUT CARD */
+        .icard {
+            background: var(--bg2);
+            border: 1px solid var(--border2);
+            border-radius: 14px;
+            padding: 18px;
+            margin-bottom: 16px;
+            position: relative;
+            overflow: hidden
+        }
+
+        .icard::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, var(--accent), transparent);
+            opacity: .5
+        }
+
+        .ilabel {
+            font-family: var(--mono);
+            font-size: 9px;
+            color: var(--muted);
+            letter-spacing: .1em;
+            text-transform: uppercase;
+            margin-bottom: 8px
+        }
+
+        .prow {
+            display: flex;
+            gap: 8px;
+            align-items: flex-start
+        }
+
+        textarea,
+        input[type=text] {
+            background: var(--bg3);
+            border: 1px solid var(--border2);
+            border-radius: 9px;
+            padding: 11px 13px;
+            font-family: var(--sans);
+            font-size: 13px;
+            color: var(--text);
+            outline: none;
+            width: 100%;
+            transition: border-color .2s;
+            line-height: 1.5
+        }
+
+        textarea {
+            resize: none;
+            min-height: 72px;
+            flex: 1
+        }
+
+        textarea:focus,
+        input[type=text]:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px var(--ag)
+        }
+
+        textarea::placeholder,
+        input::placeholder {
+            color: var(--muted)
+        }
+
+        .pbtn {
+            background: var(--accent);
+            color: #fff;
+            border: none;
+            border-radius: 9px;
+            padding: 11px 17px;
+            font-family: var(--sans);
+            font-size: 13px;
+            font-weight: 500;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: all .2s;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            min-width: 112px;
+            justify-content: center
+        }
+
+        .pbtn:hover:not(:disabled) {
+            background: var(--accent2);
+            transform: translateY(-1px);
+            box-shadow: 0 8px 20px rgba(124, 106, 247, .35)
+        }
+
+        .pbtn:disabled {
+            opacity: .45;
+            cursor: not-allowed;
+            transform: none
+        }
+
+        .btn-outline {
+            background: transparent;
+            border: 1px solid var(--border2);
+            color: var(--text);
+            border-radius: 9px;
+            padding: 10px 16px;
+            font-family: var(--sans);
+            font-size: 12px;
+            cursor: pointer;
+            transition: all .2s;
+            display: flex;
+            align-items: center;
+            gap: 5px
+        }
+
+        .btn-outline:hover {
+            border-color: var(--accent);
+            color: var(--accent2)
+        }
+
+        .qps {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+            margin-top: 11px
+        }
+
+        .qp {
+            background: var(--bg3);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 4px 10px;
+            font-size: 11px;
+            color: var(--muted);
+            cursor: pointer;
+            transition: all .15s
+        }
+
+        .qp:hover {
+            border-color: var(--accent);
+            color: var(--accent2);
+            background: var(--ag)
+        }
+
+        /* PROGRESS */
+        .ppanel {
+            background: var(--bg2);
+            border: 1px solid var(--border);
+            border-radius: 13px;
+            padding: 15px 18px;
+            margin-bottom: 16px;
+            display: none
+        }
+
+        .ppanel.active {
+            display: block
+        }
+
+        .ptitle {
+            font-family: var(--mono);
+            font-size: 9px;
+            color: var(--muted);
+            letter-spacing: .1em;
+            text-transform: uppercase;
+            margin-bottom: 10px
+        }
+
+        .steps {
+            display: flex;
+            flex-direction: column;
+            gap: 5px
+        }
+
+        .step {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            font-size: 12px;
+            color: var(--muted);
+            transition: color .3s
+        }
+
+        .step.active {
+            color: var(--text)
+        }
+
+        .step.done {
+            color: var(--green)
+        }
+
+        .sico {
+            width: 19px;
+            height: 19px;
+            border-radius: 50%;
+            background: var(--bg3);
+            border: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 9px;
+            flex-shrink: 0;
+            transition: all .3s
+        }
+
+        .step.active .sico {
+            background: var(--ag);
+            border-color: var(--accent);
+            color: var(--accent2)
+        }
+
+        .step.done .sico {
+            background: rgba(52, 211, 153, .1);
+            border-color: var(--green);
+            color: var(--green)
+        }
+
+        .sp {
+            width: 10px;
+            height: 10px;
+            border: 1.5px solid var(--accent);
+            border-top-color: transparent;
+            border-radius: 50%;
+            animation: spin .7s linear infinite;
+            display: inline-block
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg)
+            }
+        }
+
+        /* REPORT */
+        .rc {
+            display: none
+        }
+
+        .rc.active {
+            display: block
+        }
+
+        .rh {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            margin-bottom: 14px;
+            gap: 10px;
+            flex-wrap: wrap
+        }
+
+        .rt h2 {
+            font-family: var(--serif);
+            font-size: 19px;
+            font-weight: 300
+        }
+
+        .rm {
+            font-family: var(--mono);
+            font-size: 10px;
+            color: var(--muted);
+            margin-top: 3px
+        }
+
+        .abts {
+            display: flex;
+            gap: 5px;
+            flex-wrap: wrap
+        }
+
+        .bsm {
+            background: var(--bg3);
+            border: 1px solid var(--border2);
+            color: var(--text);
+            border-radius: 7px;
+            padding: 5px 11px;
+            font-size: 11px;
+            font-family: var(--sans);
+            cursor: pointer;
+            transition: all .2s;
+            display: flex;
+            align-items: center;
+            gap: 4px
+        }
+
+        .bsm:hover {
+            border-color: var(--accent);
+            color: var(--accent2)
+        }
+
+        /* SMART COMPARE BANNER */
+        .compare-banner {
+            background: linear-gradient(135deg, rgba(124, 106, 247, .12), rgba(45, 212, 191, .08));
+            border: 1px solid rgba(124, 106, 247, .25);
+            border-radius: 13px;
+            padding: 16px 18px;
+            margin-bottom: 16px;
+            display: none;
+            animation: fu .4s ease both
+        }
+
+        .compare-banner.active {
+            display: block
+        }
+
+        .cb-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 12px
+        }
+
+        .cb-title {
+            font-family: var(--mono);
+            font-size: 10px;
+            color: var(--accent2);
+            letter-spacing: .08em;
+            display: flex;
+            align-items: center;
+            gap: 7px
+        }
+
+        .cb-chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 7px
+        }
+
+        .rival-chip {
+            background: var(--bg3);
+            border: 1px solid var(--border2);
+            border-radius: 20px;
+            padding: 6px 13px;
+            font-size: 12px;
+            cursor: pointer;
+            transition: all .2s;
+            display: flex;
+            align-items: center;
+            gap: 6px
+        }
+
+        .rival-chip:hover,
+        .rival-chip.selected {
+            border-color: var(--accent);
+            color: var(--accent2);
+            background: var(--ag)
+        }
+
+        .cb-actions {
+            display: flex;
+            gap: 8px;
+            margin-top: 12px;
+            flex-wrap: wrap
+        }
+
+        /* SECTION CARDS */
+        .sc {
+            background: var(--bg2);
+            border: 1px solid var(--border);
+            border-radius: 13px;
+            margin-bottom: 12px;
+            overflow: hidden;
+            animation: fu .4s ease both
+        }
+
+        @keyframes fu {
+            from {
+                opacity: 0;
+                transform: translateY(8px)
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0)
+            }
+        }
+
+        .sh {
+            padding: 11px 16px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            gap: 8px
+        }
+
+        .si {
+            width: 24px;
+            height: 24px;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            flex-shrink: 0
+        }
+
+        .sn {
+            font-family: var(--mono);
+            font-size: 9px;
+            letter-spacing: .08em;
+            text-transform: uppercase;
+            font-weight: 500
+        }
+
+        .sb {
+            padding: 16px;
+            font-size: 13px;
+            line-height: 1.75;
+            color: #c4c4d4
+        }
+
+        .lm .sb {
+            color: #333348
+        }
+
+        /* COMPETITOR TABLE */
+        .ctbl {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 12px
+        }
+
+        .ctbl th {
+            text-align: left;
+            padding: 7px 10px;
+            background: var(--bg3);
+            color: var(--muted);
+            font-family: var(--mono);
+            font-size: 9px;
+            letter-spacing: .07em;
+            text-transform: uppercase;
+            border-bottom: 1px solid var(--border)
+        }
+
+        .ctbl td {
+            padding: 9px 10px;
+            border-bottom: 1px solid var(--border);
+            color: var(--text);
+            vertical-align: middle
+        }
+
+        .ctbl tr:last-child td {
+            border-bottom: none
+        }
+
+        .ctbl tbody tr {
+            cursor: pointer;
+            transition: background .15s
+        }
+
+        .ctbl tbody tr:hover td {
+            background: rgba(124, 106, 247, .07)
+        }
+
+        .cnc {
+            display: flex;
+            align-items: center;
+            gap: 6px
+        }
+
+        .cfav {
+            width: 15px;
+            height: 15px;
+            border-radius: 3px;
+            object-fit: contain;
+            flex-shrink: 0
+        }
+
+        .clic {
+            opacity: 0;
+            font-size: 10px;
+            color: var(--accent2);
+            transition: opacity .15s;
+            margin-left: 2px
+        }
+
+        .ctbl tbody tr:hover .clic {
+            opacity: 1
+        }
+
+        .sbar {
+            display: flex;
+            gap: 2px
+        }
+
+        .df {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--accent)
+        }
+
+        .de {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--dim)
+        }
+
+        .tag {
+            padding: 2px 8px;
+            border-radius: 20px;
+            font-family: var(--mono);
+            font-size: 9px;
+            border: 1px solid;
+            display: inline-block
+        }
+
+        .tp2 {
+            background: rgba(124, 106, 247, .1);
+            border-color: rgba(124, 106, 247, .3);
+            color: var(--accent2)
+        }
+
+        .tt {
+            background: rgba(45, 212, 191, .1);
+            border-color: rgba(45, 212, 191, .3);
+            color: var(--teal)
+        }
+
+        .ta {
+            background: rgba(245, 158, 11, .1);
+            border-color: rgba(245, 158, 11, .3);
+            color: var(--amber)
+        }
+
+        .tg {
+            background: rgba(52, 211, 153, .1);
+            border-color: rgba(52, 211, 153, .3);
+            color: var(--green)
+        }
+
+        .tr {
+            background: rgba(248, 113, 113, .1);
+            border-color: rgba(248, 113, 113, .3);
+            color: var(--coral)
+        }
+
+        .tb2 {
+            background: rgba(96, 165, 250, .1);
+            border-color: rgba(96, 165, 250, .3);
+            color: var(--blue)
+        }
+
+        /* MARKET BARS */
+        .mg {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-bottom: 14px
+        }
+
+        .mb {
+            background: var(--bg3);
+            border: 1px solid var(--border);
+            border-radius: 9px;
+            padding: 11px
+        }
+
+        .mbl {
+            font-family: var(--mono);
+            font-size: 9px;
+            color: var(--muted);
+            letter-spacing: .07em;
+            margin-bottom: 4px
+        }
+
+        .mbv {
+            font-size: 14px;
+            font-weight: 500;
+            font-family: var(--mono)
+        }
+
+        .br {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            margin-bottom: 7px
+        }
+
+        .brl {
+            font-family: var(--mono);
+            font-size: 9px;
+            color: var(--muted);
+            width: 28px;
+            text-align: right
+        }
+
+        .brt {
+            flex: 1;
+            height: 6px;
+            background: var(--bg3);
+            border-radius: 3px;
+            overflow: hidden
+        }
+
+        .brf {
+            height: 100%;
+            border-radius: 3px;
+            transition: width 1.2s cubic-bezier(.16, 1, .3, 1);
+            width: 0
+        }
+
+        .brv {
+            font-family: var(--mono);
+            font-size: 10px;
+            color: var(--text);
+            min-width: 30px
+        }
+
+        /* SWOT + RADAR */
+        .tcol {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-top: 8px
+        }
+
+        .swg {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 7px
+        }
+
+        .swb {
+            border-radius: 9px;
+            padding: 10px;
+            border: 1px solid
+        }
+
+        .swt {
+            font-family: var(--mono);
+            font-size: 8px;
+            letter-spacing: .07em;
+            margin-bottom: 6px;
+            font-weight: 500
+        }
+
+        .swl {
+            font-size: 11px;
+            line-height: 1.75;
+            color: var(--muted);
+            padding-left: 12px
+        }
+
+        .sws {
+            background: rgba(52, 211, 153, .05);
+            border-color: rgba(52, 211, 153, .18)
+        }
+
+        .sws .swt {
+            color: var(--green)
+        }
+
+        .sww {
+            background: rgba(248, 113, 113, .05);
+            border-color: rgba(248, 113, 113, .18)
+        }
+
+        .sww .swt {
+            color: var(--coral)
+        }
+
+        .swo {
+            background: rgba(96, 165, 250, .05);
+            border-color: rgba(96, 165, 250, .18)
+        }
+
+        .swo .swt {
+            color: var(--blue)
+        }
+
+        .swth {
+            background: rgba(245, 158, 11, .05);
+            border-color: rgba(245, 158, 11, .18)
+        }
+
+        .swth .swt {
+            color: var(--amber)
+        }
+
+        /* FOLLOW-UP */
+        .fur {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-top: 10px
+        }
+
+        .fuc {
+            background: var(--bg3);
+            border: 1px solid var(--border2);
+            border-radius: 20px;
+            padding: 5px 12px;
+            font-size: 11px;
+            color: var(--muted);
+            cursor: pointer;
+            transition: all .15s
+        }
+
+        .fuc:hover {
+            border-color: var(--accent);
+            color: var(--accent2);
+            background: var(--ag)
+        }
+
+        /* SMART BOT CHAT */
+        .bot-outer {
+            background: var(--bg2);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            height: 520px
+        }
+
+        .bot-header {
+            padding: 13px 16px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            gap: 10px
+        }
+
+        .bot-avatar {
+            width: 32px;
+            height: 32px;
+            background: var(--ag);
+            border: 1px solid rgba(124, 106, 247, .3);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 15px;
+            flex-shrink: 0
+        }
+
+        .bot-title {
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--text)
+        }
+
+        .bot-sub {
+            font-size: 11px;
+            color: var(--muted)
+        }
+
+        .bot-clear {
+            margin-left: auto;
+            background: transparent;
+            border: 1px solid var(--border);
+            color: var(--muted);
+            border-radius: 7px;
+            padding: 4px 10px;
+            font-size: 11px;
+            cursor: pointer;
+            font-family: var(--sans);
+            transition: all .2s
+        }
+
+        .bot-clear:hover {
+            border-color: var(--coral);
+            color: var(--coral)
+        }
+
+        .bot-msgs {
+            flex: 1;
+            overflow-y: auto;
+            padding: 14px 14px 8px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            scroll-behavior: smooth
+        }
+
+        .bot-msgs::-webkit-scrollbar {
+            width: 4px
+        }
+
+        .bot-msgs::-webkit-scrollbar-thumb {
+            background: var(--border2);
+            border-radius: 2px
+        }
+
+        .bmsg {
+            display: flex;
+            gap: 8px;
+            animation: fu .25s ease both
+        }
+
+        .bmsg.user {
+            flex-direction: row-reverse
+        }
+
+        .bav {
+            width: 26px;
+            height: 26px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 11px;
+            flex-shrink: 0;
+            margin-top: 2px
+        }
+
+        .bav.bot {
+            background: var(--ag);
+            border: 1px solid rgba(124, 106, 247, .3)
+        }
+
+        .bav.usr {
+            background: var(--bg3);
+            border: 1px solid var(--border2);
+            color: var(--muted);
+            font-size: 12px
+        }
+
+        .bbbl {
+            border-radius: 12px;
+            padding: 9px 12px;
+            font-size: 12px;
+            line-height: 1.72;
+            max-width: 80%
+        }
+
+        .bbbl.bot {
+            background: var(--bg3);
+            border: 1px solid var(--border2);
+            border-top-left-radius: 3px;
+            color: var(--text)
+        }
+
+        .bbbl.usr {
+            background: var(--ag);
+            border: 1px solid rgba(124, 106, 247, .2);
+            border-top-right-radius: 3px;
+            color: var(--text)
+        }
+
+        .bbbl p {
+            margin-bottom: 6px
+        }
+
+        .bbbl p:last-child {
+            margin-bottom: 0
+        }
+
+        .bbbl strong {
+            color: var(--text);
+            font-weight: 500
+        }
+
+        .typing-ind {
+            display: flex;
+            gap: 4px;
+            padding: 2px 0;
+            align-items: center
+        }
+
+        .typing-ind span {
+            width: 6px;
+            height: 6px;
+            background: var(--muted);
+            border-radius: 50%;
+            animation: bounce .8s infinite
+        }
+
+        .typing-ind span:nth-child(2) {
+            animation-delay: .13s
+        }
+
+        .typing-ind span:nth-child(3) {
+            animation-delay: .26s
+        }
+
+        @keyframes bounce {
+
+            0%,
+            60%,
+            100% {
+                transform: translateY(0);
+                opacity: .5
+            }
+
+            30% {
+                transform: translateY(-5px);
+                opacity: 1
+            }
+        }
+
+        .bot-input-area {
+            padding: 10px 12px;
+            border-top: 1px solid var(--border);
+            display: flex;
+            gap: 7px;
+            align-items: flex-end
+        }
+
+        .bot-ta {
+            flex: 1;
+            background: var(--bg3);
+            border: 1px solid var(--border2);
+            border-radius: 9px;
+            padding: 9px 12px;
+            font-family: var(--sans);
+            font-size: 12px;
+            color: var(--text);
+            outline: none;
+            resize: none;
+            min-height: 38px;
+            max-height: 100px;
+            line-height: 1.5;
+            transition: border-color .2s
+        }
+
+        .bot-ta:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px var(--ag)
+        }
+
+        .bot-ta::placeholder {
+            color: var(--muted)
+        }
+
+        .bot-send {
+            background: var(--accent);
+            color: #fff;
+            border: none;
+            border-radius: 8px;
+            width: 36px;
+            height: 36px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all .2s;
+            flex-shrink: 0
+        }
+
+        .bot-send:hover:not(:disabled) {
+            background: var(--accent2);
+            transform: scale(1.05)
+        }
+
+        .bot-send:disabled {
+            opacity: .4;
+            cursor: not-allowed
+        }
+
+        .bot-suggestions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+            padding: 8px 12px 0
+        }
+
+        .bsug {
+            background: var(--bg3);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 4px 10px;
+            font-size: 11px;
+            color: var(--muted);
+            cursor: pointer;
+            transition: all .15s
+        }
+
+        .bsug:hover {
+            border-color: var(--accent);
+            color: var(--accent2);
+            background: var(--ag)
+        }
+
+        /* HISTORY */
+        .hist-toolbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 12px;
+            gap: 8px;
+            flex-wrap: wrap
+        }
+
+        .hist-toolbar-l {
+            display: flex;
+            align-items: center;
+            gap: 7px
+        }
+
+        .hbtn {
+            background: var(--bg3);
+            border: 1px solid var(--border2);
+            color: var(--muted);
+            border-radius: 7px;
+            padding: 5px 12px;
+            cursor: pointer;
+            font-size: 11px;
+            font-family: var(--sans);
+            transition: all .2s;
+            display: flex;
+            align-items: center;
+            gap: 5px
+        }
+
+        .hbtn:hover {
+            border-color: var(--accent);
+            color: var(--accent2)
+        }
+
+        .hbtn.danger:hover {
+            border-color: var(--coral);
+            color: var(--coral)
+        }
+
+        .hbtn.hidden {
+            display: none
+        }
+
+        .hist-count {
+            font-family: var(--mono);
+            font-size: 10px;
+            color: var(--muted)
+        }
+
+        .hl {
+            display: flex;
+            flex-direction: column;
+            gap: 8px
+        }
+
+        .hi {
+            background: var(--bg2);
+            border: 1px solid var(--border);
+            border-radius: 11px;
+            padding: 12px 14px;
+            transition: all .2s;
+            display: flex;
+            align-items: center;
+            gap: 10px
+        }
+
+        .hi:hover {
+            border-color: var(--border2)
+        }
+
+        .hi.sel {
+            border-color: var(--accent);
+            background: var(--ag)
+        }
+
+        .hi-chk {
+            width: 17px;
+            height: 17px;
+            border-radius: 4px;
+            border: 1px solid var(--border2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+            flex-shrink: 0;
+            transition: all .2s;
+            background: var(--bg3);
+            cursor: pointer
+        }
+
+        .hi.sel .hi-chk {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: #fff
+        }
+
+        .hi-body {
+            flex: 1;
+            min-width: 0;
+            cursor: pointer
+        }
+
+        .hq {
+            font-size: 13px;
+            color: var(--text);
+            font-weight: 500;
+            margin-bottom: 2px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis
+        }
+
+        .hm {
+            font-family: var(--mono);
+            font-size: 9px;
+            color: var(--muted)
+        }
+
+        .hi-actions {
+            display: flex;
+            gap: 5px;
+            flex-shrink: 0
+        }
+
+        .hi-open {
+            background: transparent;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            color: var(--muted);
+            font-size: 10px;
+            padding: 3px 8px;
+            cursor: pointer;
+            font-family: var(--sans);
+            transition: all .2s
+        }
+
+        .hi-open:hover {
+            border-color: var(--accent);
+            color: var(--accent2)
+        }
+
+        .es {
+            text-align: center;
+            padding: 36px;
+            color: var(--muted);
+            font-size: 13px;
+            line-height: 1.8
+        }
+
+        /* COMPARE TAB */
+        .cmp-state-bar {
+            background: var(--bg3);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 11px 14px;
+            margin-bottom: 14px;
+            font-size: 12px;
+            color: var(--muted);
+            display: flex;
+            align-items: center;
+            gap: 8px
+        }
+
+        .cmp-state-bar.has-data {
+            border-color: rgba(124, 106, 247, .3);
+            background: var(--ag)
+        }
+
+        .csd {
+            transition: color .3s
+        }
+
+        .cmp-state-bar.has-data .csd {
+            color: var(--accent2)
+        }
+
+        .auto-tag {
+            background: var(--ag);
+            border: 1px solid rgba(124, 106, 247, .3);
+            border-radius: 20px;
+            padding: 2px 9px;
+            font-family: var(--mono);
+            font-size: 9px;
+            color: var(--accent2);
+            margin-left: auto
+        }
+
+        .cmp-fields {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 12px
+        }
+
+        .cmp-field-wrap {
+            display: flex;
+            flex-direction: column;
+            gap: 6px
+        }
+
+        .cmp-side-label {
+            font-family: var(--mono);
+            font-size: 9px;
+            color: var(--muted);
+            letter-spacing: .08em;
+            text-transform: uppercase
+        }
+
+        /* SECTION COLORS */
+        .sp2 .si {
+            background: rgba(124, 106, 247, .12)
+        }
+
+        .sp2 .sn {
+            color: var(--accent2)
+        }
+
+        .sp2 {
+            border-color: rgba(124, 106, 247, .15)
+        }
+
+        .st .si {
+            background: rgba(45, 212, 191, .12)
+        }
+
+        .st .sn {
+            color: var(--teal)
+        }
+
+        .st {
+            border-color: rgba(45, 212, 191, .15)
+        }
+
+        .sa .si {
+            background: rgba(245, 158, 11, .12)
+        }
+
+        .sa .sn {
+            color: var(--amber)
+        }
+
+        .sa {
+            border-color: rgba(245, 158, 11, .15)
+        }
+
+        .sg .si {
+            background: rgba(52, 211, 153, .12)
+        }
+
+        .sg .sn {
+            color: var(--green)
+        }
+
+        .sg {
+            border-color: rgba(52, 211, 153, .15)
+        }
+
+        .sr .si {
+            background: rgba(248, 113, 113, .12)
+        }
+
+        .sr .sn {
+            color: var(--coral)
+        }
+
+        .sr {
+            border-color: rgba(248, 113, 113, .15)
+        }
+
+        .sblu .si {
+            background: rgba(96, 165, 250, .12)
+        }
+
+        .sblu .sn {
+            color: var(--blue)
+        }
+
+        .sblu {
+            border-color: rgba(96, 165, 250, .15)
+        }
+
+        .ep {
+            background: rgba(248, 113, 113, .08);
+            border: 1px solid rgba(248, 113, 113, .2);
+            border-radius: 10px;
+            padding: 11px 15px;
+            color: var(--coral);
+            font-size: 12px;
+            margin-bottom: 12px;
+            display: none
+        }
+
+        .ep.active {
+            display: block
+        }
+
+        ::-webkit-scrollbar {
+            width: 4px
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--border2);
+            border-radius: 2px
+        }
+
+        /* CMP RESULT */
+        .cmp-result-header {
+            display: grid;
+            grid-template-columns: 1fr 60px 1fr;
+            gap: 8px;
+            margin-bottom: 14px;
+            align-items: center
+        }
+
+        .cmp-side-box {
+            background: var(--bg3);
+            border: 1px solid var(--border2);
+            border-radius: 10px;
+            padding: 12px;
+            text-align: center
+        }
+
+        .cmp-side-name {
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--text);
+            margin-bottom: 3px
+        }
+
+        .cmp-side-desc {
+            font-size: 10px;
+            color: var(--muted)
+        }
+
+        .cmp-winner-box {
+            background: var(--bg3);
+            border: 1px solid rgba(52, 211, 153, .3);
+            border-radius: 10px;
+            padding: 12px;
+            text-align: center
+        }
+
+        .cmp-winner-name {
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--green);
+            margin-bottom: 3px
+        }
+
+        @media(max-width:620px) {
+            .prow {
+                flex-direction: column
+            }
+
+            .pbtn {
+                width: 100%
+            }
+
+            .mg,
+            .tcol,
+            .cmp-fields {
+                grid-template-columns: 1fr
+            }
+        }
+
+        @media print {
+
+            body::before,
+            body::after,
+            .tab-bar,
+            .icard,
+            .ppanel,
+            .abts,
+            .top-bar,
+            .qps,
+            .tbtn,
+            .compare-banner,
+            .bot-outer {
+                display: none !important
+            }
+
+            .rc {
+                display: block !important
+            }
+
+            .sc { break-inside: avoid }
+        }
+
+        .user-menu {
+            display: flex; align-items: center; gap: 8px;
+            padding: 4px 10px 4px 4px; border-radius: 20px;
+            background: var(--bg3); border: 1px solid var(--border2);
+            cursor: pointer; transition: all 0.2s;
+        }
+        .user-menu:hover { border-color: var(--accent); background: var(--bg4); }
+        .user-avatar {
+            width: 24px; height: 24px; border-radius: 50%;
+            background: var(--accent); color: white; display: flex;
+            align-items: center; justify-content: center;
+            font-size: 10px; font-weight: 500; font-family: var(--mono);
+        }
+        .user-info { display: flex; flex-direction: column; text-align: left; }
+        .u-name { font-size: 11px; font-weight: 500; line-height: 1.2; max-width: 100px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .u-username { font-size: 9px; color: var(--muted); line-height: 1.2; max-width: 100px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-family: var(--mono); }
+        .user-dropdown-container { position: relative; }
+        .user-dropdown {
+            position: absolute; top: calc(100% + 5px); right: 0;
+            background: var(--bg2); border: 1px solid var(--border2);
+            border-radius: 12px; padding: 6px; min-width: 140px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            z-index: 100;
+            opacity: 0; pointer-events: none; transform: translateY(-5px);
+            transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .user-dropdown.active { opacity: 1; pointer-events: auto; transform: translateY(0); }
+        .dropdown-item {
+            width: 100%; text-align: left; padding: 8px 12px;
+            border: none; background: transparent; border-radius: 8px;
+            font-size: 11px; font-family: var(--sans); font-weight: 500;
+            cursor: pointer; transition: background 0.2s;
+        }
+        .dropdown-item:hover { background: var(--bg3); }
+
+        /* ─── USAGE PILLS ─────────────────────────────────────────────── */
+        .usage-pills { display: flex; gap: 5px; align-items: center; }
+        .usage-pill {
+            font-family: var(--mono); font-size: 10px; padding: 3px 9px;
+            border-radius: 20px; background: var(--bg3); border: 1px solid var(--border2);
+            color: var(--muted); transition: all .2s; cursor: default; white-space: nowrap;
+        }
+        .usage-pill.pill-warn { border-color: rgba(245,158,11,.4); color: var(--amber); background: rgba(245,158,11,.08); }
+        .usage-pill.pill-empty { border-color: rgba(248,113,113,.4); color: var(--coral); background: rgba(248,113,113,.08); }
+
+        /* ─── UPGRADE MODAL ───────────────────────────────────────────── */
+        .upgrade-overlay {
+            position: fixed; inset: 0; background: rgba(0,0,0,.75);
+            backdrop-filter: blur(8px); z-index: 2000;
+            display: flex; align-items: center; justify-content: center;
+            opacity: 0; pointer-events: none; transition: opacity .25s ease;
+        }
+        .upgrade-overlay.active { opacity: 1; pointer-events: auto; }
+        .upgrade-modal {
+            background: var(--bg2); border: 1px solid var(--border2); border-radius: 22px;
+            padding: 32px; max-width: 500px; width: calc(100% - 40px); position: relative;
+            transform: translateY(20px) scale(.97);
+            transition: transform .3s cubic-bezier(.16,1,.3,1), opacity .25s;
+            box-shadow: 0 40px 80px rgba(0,0,0,.5);
+        }
+        .upgrade-overlay.active .upgrade-modal { transform: translateY(0) scale(1); }
+        .upgrade-modal::before {
+            content: ''; position: absolute; top: 0; left: 0; right: 0; height: 1px;
+            background: linear-gradient(90deg, transparent, var(--accent), transparent);
+        }
+        .upgrade-close {
+            position: absolute; top: 14px; right: 14px; background: var(--bg3);
+            border: 1px solid var(--border2); color: var(--muted); border-radius: 50%;
+            width: 28px; height: 28px; cursor: pointer; display: flex;
+            align-items: center; justify-content: center; font-size: 13px; transition: all .2s;
+        }
+        .upgrade-close:hover { border-color: var(--accent); color: var(--accent2); }
+        .upgrade-header { text-align: center; margin-bottom: 22px; }
+        .upgrade-icon { font-size: 40px; margin-bottom: 10px; }
+        .upgrade-title { font-family: var(--serif); font-size: 22px; font-weight: 300; margin-bottom: 6px; }
+        .upgrade-title em { font-style: italic; color: var(--accent2); }
+        .upgrade-reason { font-size: 13px; color: var(--muted); line-height: 1.5; }
+        .upgrade-reset { font-size: 11px; font-family: var(--mono); color: var(--amber); margin-top: 6px; letter-spacing: .03em; }
+        .plans-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 20px; }
+        .plan-card {
+            background: var(--bg3); border: 1px solid var(--border); border-radius: 14px; padding: 16px;
+        }
+        .plan-card.pro {
+            background: linear-gradient(135deg, rgba(124,106,247,.13), rgba(167,139,250,.06));
+            border-color: rgba(124,106,247,.3);
+        }
+        .plan-name { font-family: var(--mono); font-size: 9px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
+        .plan-card.pro .plan-name { color: var(--accent2); }
+        .plan-price { font-size: 18px; font-weight: 600; margin-bottom: 12px; color: var(--text); }
+        .plan-card.pro .plan-price { color: var(--accent2); }
+        .plan-price span { font-size: 11px; font-weight: 400; color: var(--muted); }
+        .plan-feature { font-size: 11px; color: var(--muted); padding: 4px 0; display: flex; gap: 7px; border-bottom: 1px solid var(--border); }
+        .plan-feature:last-child { border-bottom: none; }
+        .plan-feature.has { color: var(--text); }
+        .plan-feature.has .pfi { color: var(--green); }
+        .plan-feature.no .pfi { color: var(--dim); }
+        .upgrade-actions { display: flex; flex-direction: column; gap: 10px; }
+        .upgrade-cta {
+            background: var(--accent); color: #fff; border: none; border-radius: 10px;
+            padding: 14px; font-family: var(--sans); font-size: 14px; font-weight: 500;
+            cursor: pointer; transition: all .2s; box-shadow: 0 8px 20px rgba(124,106,247,.25);
+            position: relative; overflow: hidden; text-align: center;
+        }
+        .upgrade-cta:hover { background: var(--accent2); transform: translateY(-1px); box-shadow: 0 12px 24px rgba(124,106,247,.35); }
+        .soon-badge {
+            position: absolute; top: 6px; right: 8px; font-size: 8px; font-family: var(--mono);
+            background: rgba(255,255,255,.22); border-radius: 4px; padding: 2px 5px; letter-spacing: .04em;
+        }
+        .upgrade-later {
+            background: transparent; border: 1px solid var(--border2); color: var(--muted);
+            border-radius: 10px; padding: 11px; font-family: var(--sans); font-size: 13px;
+            cursor: pointer; transition: all .2s; text-align: center;
+        }
+        .upgrade-later:hover { border-color: var(--accent); color: var(--accent2); }
+    </style>
+
+</head>
+
+<body>
+    <div class="app">
+
+        <!-- TOP BAR -->
+        <div class="top-bar">
+            <div class="badge"><span class="bdot"></span>AGENTIC AI · MARKET MIND</div>
+            <div class="usage-pills" id="usagePills" style="display:none">
+                <div class="usage-pill" id="pill-research" title="Research queries remaining today">🔍 1/1</div>
+                <div class="usage-pill" id="pill-compare" title="Comparisons locked on free plan">⚖ 0/0</div>
+                <div class="usage-pill" id="pill-bot" title="Smart Bot messages remaining (resets every 3h)">🤖 10/10</div>
+            </div>
+            <div style="display: flex; gap: 10px; align-items: center;">
+                <button onclick="showUpgradeModal('manual')" style="background: var(--accent); color: white; border: none; padding: 6px 14px; border-radius: 20px; font-size: 11px; font-weight: 500; cursor: pointer; transition: background 0.2s; white-space: nowrap; box-shadow: 0 4px 10px rgba(124,106,247,0.3);" onmouseover="this.style.background='var(--accent2)'" onmouseout="this.style.background='var(--accent)'">⚡ Upgrade</button>
+                <div class="user-dropdown-container">
+                    <div class="user-menu" id="userMenuBtn">
+                        <div class="user-avatar" id="uaInits">MR</div>
+                        <div class="user-info">
+                            <div class="u-name" id="uName">Loading...</div>
+                            <div class="u-username" id="uEmail">Loading...</div>
+                        </div>
+                    </div>
+                    <div class="user-dropdown" id="userDropdown">
+                        <button class="dropdown-item" onclick="logout()" style="color:var(--coral)">Log Out</button>
+                    </div>
+                </div>
+                <button class="tbtn" onclick="toggleTheme()" id="tbtn" style="border-radius: 50%; width:34px; height:34px; display:flex; align-items:center; justify-content:center; padding:0" title="Toggle Theme">☀</button>
+            </div>
+        </div>
+
+        <!-- HEADER -->
+        <header>
+            <h1>Market <em>Mind</em></h1>
+            <p class="tagline">Describe your startup or idea — get instant competitive intelligence</p>
+        </header>
+
+        <!-- TABS -->
+        <div class="tab-bar">
+            <button class="tab active" onclick="sw('research',this)">🔍 Research</button>
+            <button class="tab" onclick="sw('compare',this)" id="compareTab">⚖ Compare</button>
+            <button class="tab" onclick="sw('smartbot',this)">🤖 Smart Bot</button>
+            <button class="tab" onclick="sw('history',this)">📋 History</button>
+        </div>
+
+        <!-- ═══════════ RESEARCH TAB ═══════════ -->
+        <div class="tab-panel active" id="tab-research">
+            <div class="icard">
+                <div class="ilabel">Describe your startup, idea, or market</div>
+                <div class="prow">
+                    <textarea id="qi"
+                        placeholder="e.g. I'm building an AI-powered HR tool for startups in India that automates hiring, onboarding and payroll..."
+                        rows="3"></textarea>
+                    <button class="pbtn" id="rb" onclick="run()">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                            <polygon points="5 3 19 12 5 21 5 3" />
+                        </svg>
+                        Analyze
+                    </button>
+                </div>
+                <div class="qps">
+                    <span class="qp" onclick="sq(this)">AI HR tool for Indian startups</span>
+                    <span class="qp" onclick="sq(this)">SaaS project management for SMBs</span>
+                    <span class="qp" onclick="sq(this)">EdTech platform for K-12 Southeast Asia</span>
+                    <span class="qp" onclick="sq(this)">EV charging network for US cities</span>
+                    <span class="qp" onclick="sq(this)">AI legal document tool for startups</span>
+                    <span class="qp" onclick="sq(this)">B2B telemedicine app for corporates</span>
+                </div>
+            </div>
+            <div class="ep" id="ep"></div>
+            <div class="ppanel" id="pp">
+                <div class="ptitle">Agent Running</div>
+                <div class="steps">
+                    <div class="step" id="s0">
+                        <div class="sico">1</div><span>Understanding your idea &amp; positioning</span>
+                    </div>
+                    <div class="step" id="s1">
+                        <div class="sico">2</div><span>Finding direct &amp; indirect competitors</span>
+                    </div>
+                    <div class="step" id="s2">
+                        <div class="sico">3</div><span>Estimating market size &amp; growth</span>
+                    </div>
+                    <div class="step" id="s3">
+                        <div class="sico">4</div><span>Scanning trends &amp; signals</span>
+                    </div>
+                    <div class="step" id="s4">
+                        <div class="sico">5</div><span>Mining customer sentiment</span>
+                    </div>
+                    <div class="step" id="s5">
+                        <div class="sico">6</div><span>SWOT &amp; white space analysis</span>
+                    </div>
+                    <div class="step" id="s6">
+                        <div class="sico">7</div><span>Finding relatable companies to compare</span>
+                    </div>
+                </div>
+            </div>
+            <!-- Smart compare banner -->
+            <div class="compare-banner" id="cmpBanner">
+                <div class="cb-top">
+                    <div class="cb-title"><span style="font-size:14px">⚡</span><span>AI found relatable companies —
+                            select to compare</span></div>
+                </div>
+                <div class="cb-chips" id="rivalChips"></div>
+                <div class="cb-actions">
+                    <button class="pbtn" id="quickCmpBtn" onclick="goQuickCompare()"
+                        style="min-width:auto;padding:9px 16px;font-size:12px;opacity:.4" disabled>Compare Selected
+                        →</button>
+                    <button class="btn-outline" onclick="goManualCompare()"
+                        style="font-size:12px;padding:9px 14px">Enter manually instead</button>
+                </div>
+            </div>
+            <!-- Report -->
+            <div class="rc" id="rc">
+                <div class="rh">
+                    <div class="rt">
+                        <h2 id="rtitle">Report</h2>
+                        <div class="rm" id="rmeta"></div>
+                    </div>
+                    <div class="abts">
+                        <button class="bsm" onclick="expJSON()">⬇ JSON</button>
+                        <button class="bsm" onclick="expCSV()">⬇ CSV</button>
+                        <button class="bsm" onclick="window.print()">🖨 Print</button>
+                        <button class="bsm" onclick="copyShare()">↗ Copy</button>
+                    </div>
+                </div>
+                <div id="rs"></div>
+                <div id="fu"></div>
+            </div>
+        </div>
+
+        <!-- ═══════════ COMPARE TAB ═══════════ -->
+        <div class="tab-panel" id="tab-compare">
+            <div class="cmp-state-bar" id="cmpStateBar">
+                <span style="font-size:14px">💡</span>
+                <span class="csd" id="cmpStateText">Run a research query first to auto-fill, or enter manually
+                    below.</span>
+            </div>
+            <div class="icard">
+                <div class="cmp-fields">
+                    <div class="cmp-field-wrap">
+                        <div class="cmp-side-label">Your startup / idea (A)</div>
+                        <input id="ma" type="text" placeholder="e.g. My AI HR Tool for Indian Startups">
+                    </div>
+                    <div class="cmp-field-wrap">
+                        <div class="cmp-side-label">Competitor / rival market (B)</div>
+                        <input id="mb" type="text" placeholder="e.g. Darwinbox">
+                    </div>
+                </div>
+                <div id="rivalSuggestWrap" style="display:none;margin-bottom:12px">
+                    <div class="ilabel" style="margin-bottom:7px">Suggested rivals from your research</div>
+                    <div id="rivalSuggestChips" class="cb-chips"></div>
+                </div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap">
+                    <button class="pbtn" id="cb" onclick="cmp()">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2">
+                            <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
+                        </svg>
+                        Compare
+                    </button>
+                    <button class="btn-outline" onclick="clearCmpFields()" style="font-size:12px">Clear</button>
+                </div>
+            </div>
+            <div class="ep" id="cep"></div>
+            <div id="cr"></div>
+        </div>
+
+        <!-- ═══════════ SMART BOT TAB ═══════════ -->
+        <div class="tab-panel" id="tab-smartbot">
+            <div class="bot-outer">
+                <div class="bot-header">
+                    <div class="bot-avatar">🤖</div>
+                    <div>
+                        <div class="bot-title">Smart Market Bot</div>
+                        <div class="bot-sub">Ask me anything about startups, markets &amp; strategy</div>
+                    </div>
+                    <button class="bot-clear" onclick="clearBot()">Clear chat</button>
+                </div>
+                <div class="bot-suggestions" id="botSugs">
+                    <span class="bsug" onclick="bSuggest(this)">Is my idea viable?</span>
+                    <span class="bsug" onclick="bSuggest(this)">How do I price my SaaS?</span>
+                    <span class="bsug" onclick="bSuggest(this)">What investors look for in Series A?</span>
+                    <span class="bsug" onclick="bSuggest(this)">How to find first 10 customers?</span>
+                    <span class="bsug" onclick="bSuggest(this)">Explain TAM SAM SOM simply</span>
+                    <span class="bsug" onclick="bSuggest(this)">Is India a good market for B2B SaaS?</span>
+                </div>
+                <div class="bot-msgs" id="botMsgs">
+                    <div class="bmsg">
+                        <div class="bav bot">🤖</div>
+                        <div class="bbbl bot">
+                            <p>Hey! 👋 I'm your <strong>Smart Market Bot</strong>.</p>
+                            <p>Think of me as a friendly business advisor. Ask me anything — startup ideas, market
+                                entry, pricing, fundraising, competition, or strategy. No jargon, just clear honest
+                                advice.</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="bot-input-area">
+                    <textarea class="bot-ta" id="botInput" placeholder="Ask me anything about your startup or market..."
+                        rows="1" onkeydown="botKey(event)" oninput="autoH(this)"></textarea>
+                    <button class="bot-send" id="botSend" onclick="sendBot()">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="22" y1="2" x2="11" y2="13" />
+                            <polygon points="22 2 15 22 11 13 2 9 22 2" />
+                        </svg>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ═══════════ HISTORY TAB ═══════════ -->
+        <div class="tab-panel" id="tab-history">
+            <div class="hist-toolbar">
+                <div class="hist-toolbar-l">
+                    <button class="hbtn" onclick="selectAll()" id="selAllBtn">☑ Select All</button>
+                    <button class="hbtn danger hidden" id="delSelBtn" onclick="deleteSelected()">🗑 Delete
+                        Selected</button>
+                    <span class="hist-count" id="histCount"></span>
+                </div>
+                <button class="hbtn" onclick="expAll()">⬇ Export All</button>
+            </div>
+            <div id="hl">
+                <div class="es">No history yet.<br>Run a research query to get started.</div>
+            </div>
+        </div>
+
+    </div><!-- end .app -->
+
+    <!-- ═══════════ UPGRADE MODAL ═══════════ -->
+    <div class="upgrade-overlay" id="upgradeModal">
+        <div class="upgrade-modal">
+            <button class="upgrade-close" onclick="closeUpgradeModal()" title="Close">✕</button>
+            <div class="upgrade-header">
+                <div class="upgrade-icon">🚀</div>
+                <div class="upgrade-title">Upgrade to <em>Pro</em></div>
+                <div class="upgrade-reason" id="upgradeReason">You've used all your free queries for this month.</div>
+                <div class="upgrade-reset" id="upgradeResetInfo" style="display:none"></div>
+            </div>
+            <div class="plans-grid">
+                <div class="plan-card">
+                    <div class="plan-name">Free</div>
+                    <div class="plan-price">₹0 <span>/ month</span></div>
+                    <div class="plan-feature has"><span class="pfi">✓</span> 1 Research query / day</div>
+                    <div class="plan-feature no"><span class="pfi">✕</span> Comparisons</div>
+                    <div class="plan-feature has"><span class="pfi">✓</span> 10 Bot msgs / 3 hrs</div>
+                    <div class="plan-feature no"><span class="pfi">✕</span> History export</div>
+                    <div class="plan-feature no"><span class="pfi">✕</span> Priority analysis</div>
+                </div>
+                <div class="plan-card pro">
+                    <div class="plan-name">Pro</div>
+                    <div class="plan-price">₹499 <span>/ month</span></div>
+                    <div class="plan-feature has"><span class="pfi">✓</span> 10 Research queries / day</div>
+                    <div class="plan-feature has"><span class="pfi">✓</span> 20 Comparisons / day</div>
+                    <div class="plan-feature has"><span class="pfi">✓</span> Unlimited Smart Bot</div>
+                    <div class="plan-feature has"><span class="pfi">✓</span> History export</div>
+                    <div class="plan-feature has"><span class="pfi">✓</span> Priority analysis</div>
+                </div>
+            </div>
+            <div class="upgrade-actions">
+                <button class="upgrade-cta" onclick="alert('Payment gateway coming soon! Stay tuned.')">⚡ Upgrade to Pro<span class="soon-badge">COMING SOON</span></button>
+                <button class="upgrade-later" onclick="closeUpgradeModal()">Maybe later</button>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+        import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyB7Mc4UAW6wVbmURELGI8HmPpRwrd4eycc",
+            authDomain: "market-research-agent-f9748.firebaseapp.com",
+            projectId: "market-research-agent-f9748",
+            storageBucket: "market-research-agent-f9748.firebasestorage.app",
+            messagingSenderId: "1061116280190",
+            appId: "1:1061116280190:web:66e713815437aa7d2cc72f",
+            measurementId: "G-3RLENFC839"
+        };
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+
+        onAuthStateChanged(auth, (user) => {
+            if (!user) {
+                window.location.href = "index.html";
+            } else {
+                const nm = user.displayName || "Market Mind User";
+                const em = user.email || "";
+                document.getElementById('uName').textContent = nm;
+                document.getElementById('uEmail').textContent = em;
+                document.getElementById('uaInits').textContent = nm.split(' ').map(n=>n[0]).join('').substring(0,2).toUpperCase();
+                // Usage system init
+                window._uid = user.uid;
+                window._plan = 'free'; // set to 'pro' once payment is verified
+                document.getElementById('usagePills').style.display = 'flex';
+                updateUsagePills();
+            }
+        });
+
+        window.logout = function() {
+            signOut(auth);
+        };
+
+        // User Dropdown Logic
+        const uBtn = document.getElementById('userMenuBtn');
+        const uDrop = document.getElementById('userDropdown');
+        uBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            uDrop.classList.toggle('active');
+        });
+        window.addEventListener('click', () => {
+            uDrop.classList.remove('active');
+        });
+
+    </script>
+    <script>
+        // ─── CONFIG ───────────────────────────────────────────────────────────────
+        let Your_api_key = "YOUR_GROQ_API_KEY"; // Replace with your actual Groq API key
+        let GROQ_API_KEY = Your_api_key;
+
+        // ─── STATE ────────────────────────────────────────────────────────────────
+        let report = null, hist = JSON.parse(localStorage.getItem('mra_v5') || '[]');
+        let dark = true, rChart = null, currentQuery = '', rivalsList = [], selectedRivals = new Set();
+        let selectedHist = new Set(), botHistory = [];
+
+        // ─── USAGE / SUBSCRIPTION LIMITS ─────────────────────────────────────────
+        const PLAN_LIMITS = {
+            free: {
+                research: { type: 'daily', limit: 1 },
+                compare:  { type: 'daily', limit: 0 },
+                bot:      { type: 'window',  limit: 10, windowMs: 3 * 60 * 60 * 1000 }
+            },
+            pro: {
+                research: { type: 'daily', limit: 10 },
+                compare:  { type: 'daily', limit: 20 },
+                bot:      { type: 'unlimited', limit: 9999 }
+            }
+        };
+
+        function _dailyKey(uid, type) {
+            const d = new Date();
+            return `mra_u_${type}_${uid}_${d.getFullYear()}_${d.getMonth()}_${d.getDate()}`;
+        }
+        function _winKey(uid, type) { return `mra_u_${type}_ts_${uid}`; }
+
+        function _getDaily(uid, type) {
+            return parseInt(localStorage.getItem(_dailyKey(uid, type)) || '0');
+        }
+        function _incDaily(uid, type) {
+            localStorage.setItem(_dailyKey(uid, type), (_getDaily(uid, type) + 1).toString());
+        }
+        function _getWinTs(uid, type) {
+            try {
+                const all = JSON.parse(localStorage.getItem(_winKey(uid, type)) || '[]');
+                const plan = window._plan || 'free';
+                const cfg = PLAN_LIMITS[plan][type];
+                if (cfg.type === 'unlimited') return all;
+                const cutoff = Date.now() - cfg.windowMs;
+                return all.filter(t => t > cutoff);
+            } catch { return []; }
+        }
+        function _addWinTs(uid, type) {
+            const ts = _getWinTs(uid, type);
+            ts.push(Date.now());
+            localStorage.setItem(_winKey(uid, type), JSON.stringify(ts));
+        }
+
+        function checkUsage(type) {
+            const uid = window._uid;
+            if (!uid) return { allowed: true, remaining: 9999, limit: 9999 };
+            const plan = window._plan || 'free';
+            const cfg = PLAN_LIMITS[plan][type];
+            
+            if (cfg.type === 'unlimited') {
+                return { allowed: true, remaining: 9999, limit: 9999 };
+            }
+            if (cfg.type === 'daily') {
+                const used = _getDaily(uid, type);
+                return { allowed: used < cfg.limit, used, remaining: cfg.limit - used, limit: cfg.limit };
+            } else {
+                const ts = _getWinTs(uid, type);
+                const oldest = ts.length >= cfg.limit ? ts[0] : null;
+                const resetsIn = oldest ? (oldest + cfg.windowMs - Date.now()) : 0;
+                return { allowed: ts.length < cfg.limit, used: ts.length, remaining: cfg.limit - ts.length, limit: cfg.limit, resetsIn };
+            }
+        }
+
+        function recordUsage(type) {
+            const uid = window._uid;
+            if (!uid) return;
+            const plan = window._plan || 'free';
+            const cfg = PLAN_LIMITS[plan][type];
+            if (cfg.type === 'unlimited') return;
+            if (cfg.type === 'daily') _incDaily(uid, type);
+            else _addWinTs(uid, type);
+            updateUsagePills();
+        }
+
+        function updateUsagePills() {
+            const uid = window._uid;
+            if (!uid) return;
+            const icons = { research: '🔍', compare: '⚖', bot: '🤖' };
+            const titles = { research: 'Research queries remaining today', compare: 'Comparisons remaining today', bot: 'Smart Bot messages remaining (resets every 3h)' };
+            ['research', 'compare', 'bot'].forEach(type => {
+                const pill = document.getElementById('pill-' + type);
+                if (!pill) return;
+                const r = checkUsage(type);
+                pill.textContent = `${icons[type]} ${r.remaining}/${r.limit}`;
+                pill.title = titles[type];
+                pill.classList.toggle('pill-warn', r.remaining === 1);
+                pill.classList.toggle('pill-empty', r.remaining === 0);
+            });
+        }
+
+        function showUpgradeModal(type, resetsIn) {
+            const labels = { research: 'Research Queries today', compare: 'Comparisons today', bot: 'Smart Bot messages for this 3-hour window' };
+            if (labels[type]) {
+                document.getElementById('upgradeReason').textContent = `You've used all your free ${labels[type]}. Upgrade to Pro for unlimited access.`;
+            } else {
+                document.getElementById('upgradeReason').textContent = `Upgrade to Pro to unlock unlimited access and premium features.`;
+            }
+            const resetEl = document.getElementById('upgradeResetInfo');
+            if (resetsIn && resetsIn > 0) {
+                const h = Math.floor(resetsIn / 3600000);
+                const m = Math.floor((resetsIn % 3600000) / 60000);
+                resetEl.textContent = `⏱ Your bot limit resets in ${h > 0 ? h + 'h ' : ''}${m}m — or upgrade now.`;
+                resetEl.style.display = 'block';
+            } else {
+                resetEl.style.display = 'none';
+            }
+            document.getElementById('upgradeModal').classList.add('active');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeUpgradeModal() {
+            document.getElementById('upgradeModal').classList.remove('active');
+            document.body.style.overflow = '';
+        }
+
+        // Close modal on backdrop click
+        document.getElementById('upgradeModal').addEventListener('click', function(e) {
+            if (e.target === this) closeUpgradeModal();
+        });
+
+        // ─── SYSTEM PROMPTS ───────────────────────────────────────────────────────
+        const R_SYS = `You are an elite Market Mind Agent. Respond ONLY with raw JSON (no markdown):
+{"title":"","market":"","idea_summary":"2 sentence interpretation","summary":"","competitors":[{"name":"","website":"real URL","focus":"","pricing":"","strength":7,"weakness":"","founded":"","hq":""}],"market_size":{"tam":"","sam":"","som":"","growth_rate":"","tam_pct":100,"sam_pct":35,"som_pct":8},"trends":[{"title":"","description":"","impact":"High|Medium|Low"}],"sentiment":{"pain_points":[],"loved_features":[],"common_complaints":[]},"swot":{"strengths":[],"weaknesses":[],"opportunities":[],"threats":[]},"white_space":[{"opportunity":"","description":"","urgency":"High|Medium|Low"}],"radar":{"ease_of_entry":7,"market_size":8,"competition":6,"growth_potential":9,"profitability":7},"verdict":"","relatable_companies":[{"name":"","website":"real URL","reason":"","category":"Direct|Indirect|Emerging"},{"name":"","website":"real URL","reason":"","category":"Direct|Indirect|Emerging"},{"name":"","website":"real URL","reason":"","category":"Direct|Indirect|Emerging"},{"name":"","website":"real URL","reason":"","category":"Direct|Indirect|Emerging"}],"followup_questions":["","",""]}
+Use REAL company names and REAL URLs. Be specific and credible.`;
+
+        const C_SYS = `You are a market strategy expert. Compare two companies/ideas head-to-head. Respond ONLY with raw JSON:
+{"winner":"A or B","winner_reason":"1 sentence why","dimensions":[{"name":"","a_score":7,"b_score":5,"note":""}],"a_strengths":[],"b_strengths":[],"key_differentiator":"","recommendation":"","summary":""}
+Evaluate: Market Size, Growth Rate, Competition Level, Entry Barriers, Profitability, Time to Revenue, Customer Acquisition, Tech Differentiation.`;
+
+        const BOT_SYS = `You are Smart Market Bot — a descriptive, knowledgeable startup and market advisor. Rules:
+- Talk like a smart friend who knows business.
+- Be warm, direct, and conversational.
+- Be highly descriptive and informative.
+- Organize your response in clear, point-wise bullet points.
+- Be honest — if an idea has flaws, say so kindly but clearly.
+- End with a useful follow-up question or actionable suggestion.
+- Use **bold** to highlight key terms.`;
+
+        // ─── HELPERS ──────────────────────────────────────────────────────────────
+        function sq(el) { document.getElementById('qi').value = el.textContent }
+        function autoH(el) { el.style.height = 'auto'; el.style.height = Math.min(el.scrollHeight, 100) + 'px' }
+        function toggleTheme() { dark = !dark; document.body.classList.toggle('lm', !dark); document.getElementById('tbtn').textContent = dark ? '☀ Light' : '🌙 Dark'; if (rChart) { rChart.destroy(); rChart = null } if (report) setTimeout(() => rRadar(report.radar), 200) }
+        function sw(id, btn) { document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active')); document.querySelectorAll('.tab').forEach(b => b.classList.remove('active')); document.getElementById('tab-' + id).classList.add('active'); btn.classList.add('active'); if (id === 'history') renderHist() }
+        function ss(i, st) { const e = document.getElementById('s' + i); if (!e) return; e.className = 'step ' + st; const ic = e.querySelector('.sico'); ic.innerHTML = st === 'active' ? '<div class="sp"></div>' : st === 'done' ? '✓' : (i + 1) }
+        function err(m, id = 'ep') { const el = document.getElementById(id); el.textContent = m; el.classList.add('active') }
+        function dl(b, n) { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = n; a.click(); URL.revokeObjectURL(a.href) }
+        function getFav(url) { try { const d = new URL(url.startsWith('http') ? url : 'https://' + url).hostname; return `<img class="cfav" src="https://www.google.com/s2/favicons?domain=${d}&sz=32" onerror="this.style.display='none'">` } catch { return '' } }
+        function mk(cls, icon, title, body) { const d = document.createElement('div'); d.className = 'sc ' + cls; d.innerHTML = `<div class="sh"><div class="si">${icon}</div><span class="sn">${title}</span></div><div class="sb">${body}</div>`; return d }
+        function saveHist(e) { hist.unshift(e); if (hist.length > 30) hist = hist.slice(0, 30); localStorage.setItem('mra_v5', JSON.stringify(hist)) }
+
+        async function callAPI(system, messages, maxTok = 3500) {
+            const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${GROQ_API_KEY}`
+                },
+                body: JSON.stringify({
+                    model: 'llama-3.3-70b-versatile',
+                    max_tokens: maxTok,
+                    messages: [{ role: 'system', content: system }, ...messages]
+                })
+            });
+            if (!res.ok) {
+                const e = await res.json();
+                if (res.status === 401) throw new Error('Invalid Groq API Key.');
+                throw new Error(e.error?.message || 'API error');
+            }
+            const d = await res.json(); return d.choices[0].message.content.trim();
+        }
+
+        // ─── RESEARCH ─────────────────────────────────────────────────────────────
+        async function run() {
+            const q = document.getElementById('qi').value.trim();
+            if (!q) { err('Please describe your startup or idea.'); return }
+            const usageChk = checkUsage('research');
+            if (!usageChk.allowed) { showUpgradeModal('research'); return; }
+            currentQuery = q;
+            const btn = document.getElementById('rb');
+            btn.disabled = true; btn.innerHTML = '<div class="sp"></div> Analyzing...';
+            document.getElementById('ep').classList.remove('active');
+            document.getElementById('rc').classList.remove('active');
+            document.getElementById('rs').innerHTML = ''; document.getElementById('fu').innerHTML = '';
+            document.getElementById('cmpBanner').classList.remove('active');
+            document.getElementById('pp').classList.add('active');
+            for (let i = 0; i < 7; i++)ss(i, '');
+            const T = [0, 600, 1200, 1800, 2400, 3000, 3600].map((d, i) => setTimeout(() => { if (i > 0) ss(i - 1, 'done'); ss(i, 'active') }, d));
+            try {
+                const raw = await callAPI(R_SYS, [{ role: 'user', content: `Analyze this startup/idea: ${q}` }], 4096);
+                T.forEach(clearTimeout); for (let i = 0; i < 6; i++)ss(i, 'done'); ss(6, 'active');
+                const r = JSON.parse(raw.replace(/^```json\s*/, '').replace(/```\s*$/, '').trim());
+                ss(6, 'done'); report = r;
+                if (r.relatable_companies?.length) { rivalsList = r.relatable_companies; showRivalBanner(r, q); populateCmpSuggestions(r, q) }
+                rReport(r, q);
+                saveHist({ id: Date.now(), type: 'research', q, title: r.title, date: new Date().toLocaleString('en-IN'), r });
+                recordUsage('research');
+            } catch (e) { T.forEach(clearTimeout); document.getElementById('pp').classList.remove('active'); err('Error: ' + e.message) }
+            btn.disabled = false; btn.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg> Analyze';
+        }
+
+        // ─── RIVAL BANNER ─────────────────────────────────────────────────────────
+        function showRivalBanner(r, q) {
+            const chips = document.getElementById('rivalChips'); chips.innerHTML = '';
+            r.relatable_companies.forEach((c, i) => {
+                const cc = c.category === 'Direct' ? 'tr' : c.category === 'Indirect' ? 'ta' : 'tg';
+                const chip = document.createElement('div'); chip.className = 'rival-chip'; chip.dataset.idx = i;
+                chip.innerHTML = `${getFav(c.website)}<span>${c.name}</span><span class="tag ${cc}" style="margin:0">${c.category}</span>`;
+                chip.title = c.reason; chip.onclick = () => toggleRival(i, chip, c, q);
+                chips.appendChild(chip);
+            });
+            document.getElementById('cmpBanner').classList.add('active');
+        }
+        function toggleRival(idx, chip, company, q) {
+            if (selectedRivals.has(idx)) { selectedRivals.delete(idx); chip.classList.remove('selected') }
+            else { document.querySelectorAll('.rival-chip.selected').forEach(c => c.classList.remove('selected')); selectedRivals.clear(); selectedRivals.add(idx); chip.classList.add('selected') }
+            const btn = document.getElementById('quickCmpBtn');
+            if (selectedRivals.size > 0) { btn.disabled = false; btn.style.opacity = '1'; btn.textContent = `Compare with ${rivalsList[idx].name} →` }
+            else { btn.disabled = true; btn.style.opacity = '.4'; btn.textContent = 'Compare Selected →' }
+        }
+        function goQuickCompare() {
+            if (!selectedRivals.size) return;
+            const rival = rivalsList[[...selectedRivals][0]];
+            document.getElementById('ma').value = currentQuery; document.getElementById('mb').value = rival.name;
+            sw('compare', document.getElementById('compareTab')); cmp();
+        }
+        function goManualCompare() {
+            document.getElementById('ma').value = currentQuery; document.getElementById('mb').value = '';
+            sw('compare', document.getElementById('compareTab')); document.getElementById('mb').focus();
+        }
+        function populateCmpSuggestions(r, q) {
+            document.getElementById('ma').value = q;
+            const bar = document.getElementById('cmpStateBar'), txt = document.getElementById('cmpStateText');
+            bar.classList.add('has-data'); txt.innerHTML = `Auto-filled: <strong>${r.title}</strong> <span class="auto-tag">AUTO</span>`;
+            const wrap = document.getElementById('rivalSuggestWrap'), chips = document.getElementById('rivalSuggestChips');
+            chips.innerHTML = '';
+            r.relatable_companies.forEach(c => {
+                const chip = document.createElement('div'); chip.className = 'rival-chip';
+                chip.innerHTML = `${getFav(c.website)}<span>${c.name}</span>`;
+                chip.onclick = () => { document.getElementById('mb').value = c.name; document.querySelectorAll('#rivalSuggestChips .rival-chip').forEach(ch => ch.classList.remove('selected')); chip.classList.add('selected') };
+                chips.appendChild(chip);
+            });
+            wrap.style.display = 'block';
+        }
+        function clearCmpFields() { document.getElementById('ma').value = ''; document.getElementById('mb').value = ''; document.getElementById('cr').innerHTML = ''; document.getElementById('cep').classList.remove('active'); document.querySelectorAll('#rivalSuggestChips .rival-chip').forEach(c => c.classList.remove('selected')) }
+
+        // ─── RENDER REPORT ────────────────────────────────────────────────────────
+        function rReport(r, q) {
+            document.getElementById('rtitle').textContent = r.title || 'Report';
+            document.getElementById('rmeta').textContent = `${new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })} · "${q}"`;
+            const c = document.getElementById('rs'); c.innerHTML = '';
+
+            // Idea pill
+            if (r.idea_summary) { const p = document.createElement('div'); p.style.cssText = 'background:var(--ag);border:1px solid rgba(124,106,247,.25);border-radius:10px;padding:11px 14px;margin-bottom:12px;font-size:12px;line-height:1.6;animation:fu .4s ease both'; p.innerHTML = `<span style="font-family:var(--mono);font-size:8px;color:var(--accent2);letter-spacing:.08em;display:block;margin-bottom:4px">YOUR IDEA · AI INTERPRETATION</span>${r.idea_summary}`; c.appendChild(p) }
+
+            // Summary
+            c.appendChild(mk('sp2', '◈', 'Executive Summary', `<p>${r.summary}</p>`));
+
+            // Competitors
+            let th = `<table class="ctbl"><thead><tr><th>Company</th><th>Founded · HQ</th><th>Focus</th><th>Pricing</th><th>Strength</th><th>Weakness</th></tr></thead><tbody>`;
+            (r.competitors || []).forEach(co => { const url = co.website || 'https://www.google.com/search?q=' + encodeURIComponent(co.name); const dots = Array.from({ length: 5 }, (_, i) => `<span class="${i < co.strength ? 'df' : 'de'}"></span>`).join(''); th += `<tr onclick="window.open('${url}','_blank')" title="Visit ${co.name} ↗"><td><div class="cnc">${getFav(co.website)}<strong>${co.name}</strong><span class="clic">↗</span></div></td><td style="color:var(--muted);font-size:11px">${co.founded || '—'} · ${co.hq || '—'}</td><td style="font-size:11px">${co.focus}</td><td><span class="tag tt">${co.pricing}</span></td><td><div class="sbar">${dots}</div></td><td style="font-size:11px;color:var(--coral)">${co.weakness}</td></tr>` });
+            th += `</tbody></table><p style="font-size:10px;color:var(--muted);margin-top:7px">↗ Click any row to visit the company website</p>`;
+            c.appendChild(mk('st', '⊞', 'Competitor Landscape', th));
+
+            // Market size
+            const ms = r.market_size || {};
+            const msH = `<div class="mg">${[['TAM', ms.tam, 'var(--accent)'], ['SAM', ms.sam, 'var(--teal)'], ['SOM', ms.som, 'var(--green)']].map(([l, v, cl]) => `<div class="mb"><div class="mbl">${l}</div><div class="mbv" style="color:${cl}">${v || '—'}</div></div>`).join('')}</div>${[['TAM', ms.tam_pct || 100, 'var(--accent)'], ['SAM', ms.sam_pct || 35, 'var(--teal)'], ['SOM', ms.som_pct || 8, 'var(--green)']].map(([l, p, cl]) => `<div class="br"><span class="brl">${l}</span><div class="brt"><div class="brf" data-p="${p}" style="background:${cl}"></div></div><span class="brv">${p}%</span></div>`).join('')}<p style="margin-top:10px;font-size:11px;color:var(--muted)">CAGR: <span style="color:var(--amber);font-family:var(--mono)">${ms.growth_rate || 'N/A'}</span></p>`;
+            c.appendChild(mk('sa', '◎', 'Market Size & Growth', msH));
+            setTimeout(() => document.querySelectorAll('.brf').forEach(el => el.style.width = el.dataset.p + '%'), 100);
+
+            // Trends
+            const tH = (r.trends || []).map(t => { const tc = t.impact === 'High' ? 'tr' : t.impact === 'Medium' ? 'ta' : 'tp2'; return `<div style="padding:10px 0;border-bottom:1px solid var(--border)"><div style="display:flex;align-items:center;gap:7px;margin-bottom:4px"><strong style="font-size:12px">${t.title}</strong><span class="tag ${tc}">${t.impact}</span></div><p style="font-size:11px;color:var(--muted);line-height:1.6">${t.description}</p></div>` }).join('');
+            c.appendChild(mk('sg', '↗', 'Market Trends', `<div style="margin-top:-6px">${tH}</div>`));
+
+            // Sentiment
+            const s = r.sentiment || {};
+            const sH = `<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:9px">${[['Pain Points', s.pain_points || [], 'var(--coral)', 'rgba(248,113,113,.07)', 'rgba(248,113,113,.2)'], ['Loved Features', s.loved_features || [], 'var(--green)', 'rgba(52,211,153,.07)', 'rgba(52,211,153,.2)'], ['Complaints', s.common_complaints || [], 'var(--amber)', 'rgba(245,158,11,.07)', 'rgba(245,158,11,.2)']].map(([t, items, cl, bg, bc]) => `<div style="background:${bg};border:1px solid ${bc};border-radius:9px;padding:11px"><div style="font-family:var(--mono);font-size:8px;color:${cl};letter-spacing:.07em;margin-bottom:7px">${t.toUpperCase()}</div><ul style="padding-left:12px;font-size:11px;color:var(--muted);line-height:1.85">${items.map(i => `<li>${i}</li>`).join('')}</ul></div>`).join('')}</div>`;
+            c.appendChild(mk('sp2', '◉', 'Customer Sentiment', sH));
+
+            // SWOT + Radar
+            const sw = r.swot || {};
+            const swH = `<div class="tcol"><div><p style="font-family:var(--mono);font-size:8px;color:var(--muted);letter-spacing:.07em;margin-bottom:8px">SWOT — RELATIVE TO YOUR IDEA</p><div class="swg"><div class="swb sws"><div class="swt">STRENGTHS</div><ul class="swl">${(sw.strengths || []).map(i => `<li>${i}</li>`).join('')}</ul></div><div class="swb sww"><div class="swt">WEAKNESSES</div><ul class="swl">${(sw.weaknesses || []).map(i => `<li>${i}</li>`).join('')}</ul></div><div class="swb swo"><div class="swt">OPPORTUNITIES</div><ul class="swl">${(sw.opportunities || []).map(i => `<li>${i}</li>`).join('')}</ul></div><div class="swb swth"><div class="swt">THREATS</div><ul class="swl">${(sw.threats || []).map(i => `<li>${i}</li>`).join('')}</ul></div></div></div><div><p style="font-family:var(--mono);font-size:8px;color:var(--muted);letter-spacing:.07em;margin-bottom:8px">MARKET RADAR</p><canvas id="rc2" style="max-height:220px"></canvas></div></div>`;
+            c.appendChild(mk('sblu', '⬡', 'SWOT & Market Radar', swH));
+            setTimeout(() => rRadar(r.radar), 200);
+
+            // White Space
+            const wsH = (r.white_space || []).map((w, i) => { const uc = w.urgency === 'High' ? 'tr' : w.urgency === 'Medium' ? 'ta' : 'tt'; return `<div style="display:flex;gap:11px;padding:10px 0;border-bottom:1px solid var(--border)"><div style="font-family:var(--mono);font-size:15px;color:var(--accent);opacity:.3;min-width:20px;padding-top:2px">0${i + 1}</div><div><div style="display:flex;align-items:center;gap:6px;margin-bottom:4px"><strong style="font-size:12px">${w.opportunity}</strong><span class="tag ${uc}">${w.urgency}</span></div><p style="font-size:11px;color:var(--muted);line-height:1.6">${w.description}</p></div></div>` }).join('');
+            c.appendChild(mk('sr', '◻', 'White Space Opportunities', `<div style="margin-top:-6px">${wsH}</div>`));
+
+            // Verdict
+            c.appendChild(mk('sa', '◆', 'Strategic Verdict', `<div style="background:rgba(245,158,11,.06);border-left:3px solid var(--amber);border-radius:0 8px 8px 0;padding:12px 15px"><p style="font-family:var(--serif);font-size:14px;font-weight:300;line-height:1.85">${r.verdict}</p></div>`));
+
+            // Follow-up
+            if (r.followup_questions?.length) { document.getElementById('fu').innerHTML = `<p style="font-family:var(--mono);font-size:9px;color:var(--muted);letter-spacing:.07em;margin-bottom:8px">SUGGESTED FOLLOW-UPS</p><div class="fur">${r.followup_questions.map(q => `<span class="fuc" onclick="fq('${q.replace(/'/g, "&#39;")}')">${q}</span>`).join('')}</div>` }
+            document.getElementById('rc').classList.add('active');
+        }
+
+        function rRadar(rd) {
+            if (!rd) return; const canvas = document.getElementById('rc2'); if (!canvas) return;
+            if (rChart) { rChart.destroy(); rChart = null }
+            const isDark = !document.body.classList.contains('lm');
+            const gc = isDark ? 'rgba(255,255,255,0.07)' : 'rgba(0,0,0,0.07)', lc = isDark ? '#7a7a8e' : '#666680';
+            rChart = new Chart(canvas, { type: 'radar', data: { labels: ['Ease of Entry', 'Market Size', 'Competition', 'Growth', 'Profitability'], datasets: [{ data: [rd.ease_of_entry, rd.market_size, rd.competition, rd.growth_potential, rd.profitability], backgroundColor: 'rgba(124,106,247,0.14)', borderColor: 'rgba(124,106,247,0.7)', pointBackgroundColor: 'rgba(124,106,247,0.9)', pointBorderColor: 'transparent', pointRadius: 3, borderWidth: 1.5 }] }, options: { responsive: true, maintainAspectRatio: true, scales: { r: { min: 0, max: 10, ticks: { display: false }, grid: { color: gc }, pointLabels: { font: { size: 9, family: 'DM Mono' }, color: lc }, angleLines: { color: gc } } }, plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => `${c.raw}/10` } } } } });
+        }
+
+        function fq(q) { document.getElementById('qi').value = q; run() }
+
+        // ─── COMPARE ──────────────────────────────────────────────────────────────
+        async function cmp() {
+            const a = document.getElementById('ma').value.trim(), b = document.getElementById('mb').value.trim();
+            if (!a || !b) { err('Please fill in both sides.', 'cep'); return }
+            const usageChk = checkUsage('compare');
+            if (!usageChk.allowed) { showUpgradeModal('compare'); return; }
+            const btn = document.getElementById('cb'); btn.disabled = true; btn.innerHTML = '<div class="sp"></div> Comparing...';
+            document.getElementById('cr').innerHTML = ''; document.getElementById('cep').classList.remove('active');
+            try {
+                const raw = await callAPI(C_SYS, [{ role: 'user', content: `Compare:\nA: "${a}"\nB: "${b}"` }], 2000);
+                const cm = JSON.parse(raw.replace(/^```json\s*/, '').replace(/```\s*$/, '').trim());
+                rCmp(a, b, cm);
+                saveHist({ id: Date.now(), type: 'compare', q: `${a} vs ${b}`, title: `${a} vs ${b}`, date: new Date().toLocaleString('en-IN'), cm, a, b });
+                recordUsage('compare');
+            } catch (e) { err('Error: ' + e.message, 'cep') }
+            btn.disabled = false; btn.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg> Compare';
+        }
+
+        function rCmp(a, b, cm) {
+            const el = document.getElementById('cr'), aWin = cm.winner === 'A';
+            const header = `<div class="cmp-result-header"><div class="${aWin ? 'cmp-winner-box' : 'cmp-side-box'}">${aWin ? '<div style="font-family:var(--mono);font-size:8px;color:var(--green);letter-spacing:.08em;margin-bottom:4px">WINNER</div>' : ''}<div class="${aWin ? 'cmp-winner-name' : 'cmp-side-name'}">${a.length > 28 ? a.slice(0, 26) + '…' : a}</div><div class="cmp-side-desc">${aWin ? '✓ Recommended' : 'Side A'}</div></div><div style="text-align:center;font-family:var(--mono);font-size:14px;color:var(--dim);padding-top:10px">vs</div><div class="${!aWin ? 'cmp-winner-box' : 'cmp-side-box'}">${!aWin ? '<div style="font-family:var(--mono);font-size:8px;color:var(--green);letter-spacing:.08em;margin-bottom:4px">WINNER</div>' : ''}<div class="${!aWin ? 'cmp-winner-name' : 'cmp-side-name'}">${b.length > 28 ? b.slice(0, 26) + '…' : b}</div><div class="cmp-side-desc">${!aWin ? '✓ Recommended' : 'Side B'}</div></div></div>`;
+            const rows = (cm.dimensions || []).map(d => { const aw = d.a_score >= d.b_score, aW = Math.round((d.a_score / 10) * 100), bW = Math.round((d.b_score / 10) * 100); return `<div style="padding:10px 0;border-bottom:1px solid var(--border)"><div style="display:flex;justify-content:space-between;margin-bottom:5px"><span style="font-family:var(--mono);font-size:9px;color:var(--muted);letter-spacing:.06em">${d.name.toUpperCase()}</span><span style="font-size:10px;color:var(--muted);max-width:200px;text-align:right">${d.note}</span></div><div style="display:grid;grid-template-columns:1fr 24px 1fr;gap:7px;align-items:center"><div><div style="display:flex;justify-content:space-between;margin-bottom:3px"><span style="font-size:10px;color:${aw ? 'var(--green)' : 'var(--muted)'}">${a.split(' ').slice(0, 3).join(' ')}</span><span style="font-family:var(--mono);font-size:10px;color:${aw ? 'var(--green)' : 'var(--muted)'}">${d.a_score}/10</span></div><div style="height:5px;background:var(--bg3);border-radius:3px;overflow:hidden"><div style="height:100%;width:${aW}%;background:${aw ? 'var(--green)' : 'var(--muted)'};border-radius:3px;transition:width 1s ease"></div></div></div><div style="text-align:center;font-size:10px;color:var(--dim)">vs</div><div><div style="display:flex;justify-content:space-between;margin-bottom:3px"><span style="font-size:10px;color:${!aw ? 'var(--accent2)' : 'var(--muted)'}">${b.split(' ').slice(0, 3).join(' ')}</span><span style="font-family:var(--mono);font-size:10px;color:${!aw ? 'var(--accent2)' : 'var(--muted)'}">${d.b_score}/10</span></div><div style="height:5px;background:var(--bg3);border-radius:3px;overflow:hidden"><div style="height:100%;width:${bW}%;background:${!aw ? 'var(--accent2)' : 'var(--muted)'};border-radius:3px;transition:width 1s ease"></div></div></div></div></div>` }).join('');
+            const strengths = `<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px"><div style="background:rgba(52,211,153,.06);border:1px solid rgba(52,211,153,.18);border-radius:9px;padding:11px"><div style="font-family:var(--mono);font-size:8px;color:var(--green);letter-spacing:.07em;margin-bottom:7px">${a.split(' ').slice(0, 3).join(' ').toUpperCase()} STRENGTHS</div><ul style="font-size:11px;color:var(--muted);line-height:1.8;padding-left:13px">${(cm.a_strengths || []).map(s => `<li>${s}</li>`).join('')}</ul></div><div style="background:rgba(96,165,250,.06);border:1px solid rgba(96,165,250,.18);border-radius:9px;padding:11px"><div style="font-family:var(--mono);font-size:8px;color:var(--blue);letter-spacing:.07em;margin-bottom:7px">${b.split(' ').slice(0, 3).join(' ').toUpperCase()} STRENGTHS</div><ul style="font-size:11px;color:var(--muted);line-height:1.8;padding-left:13px">${(cm.b_strengths || []).map(s => `<li>${s}</li>`).join('')}</ul></div></div>`;
+            const verdict = cm.key_differentiator ? `<div style="background:rgba(245,158,11,.06);border-left:3px solid var(--amber);border-radius:0 8px 8px 0;padding:12px 15px;margin-top:12px"><div style="font-family:var(--mono);font-size:8px;color:var(--amber);letter-spacing:.07em;margin-bottom:5px">KEY DIFFERENTIATOR</div><p style="font-size:12px;line-height:1.6">${cm.key_differentiator}</p></div><div style="background:var(--ag);border:1px solid rgba(124,106,247,.25);border-radius:9px;padding:12px 15px;margin-top:10px"><div style="font-family:var(--mono);font-size:8px;color:var(--accent2);letter-spacing:.07em;margin-bottom:5px">RECOMMENDATION</div><p style="font-size:12px;line-height:1.6">${cm.recommendation || cm.summary}</p></div>` : ''
+            const cardEl = mk('sg', '⚖', `${a.split(' ')[0]} vs ${b.split(' ')[0]}`, header + rows + strengths + verdict);
+            el.innerHTML = ''; el.appendChild(cardEl);
+        }
+
+        // ─── SMART BOT ────────────────────────────────────────────────────────────
+        function botKey(e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendBot() } }
+        function bSuggest(el) { document.getElementById('botInput').value = el.textContent; document.getElementById('botSugs').style.display = 'none'; sendBot() }
+        function clearBot() { document.getElementById('botMsgs').innerHTML = `<div class="bmsg"><div class="bav bot">🤖</div><div class="bbbl bot"><p>Chat cleared! Ask me anything about startups, markets, or strategy. 🚀</p></div></div>`; botHistory = []; document.getElementById('botSugs').style.display = 'flex' }
+
+        function addBotMsg(side, html) {
+            const wrap = document.createElement('div'); wrap.className = 'bmsg' + (side === 'user' ? ' user' : '');
+            wrap.innerHTML = `<div class="bav ${side === 'user' ? 'usr' : 'bot'}">${side === 'user' ? '👤' : '🤖'}</div><div class="bbbl ${side === 'user' ? 'usr' : 'bot'}">${html}</div>`;
+            document.getElementById('botMsgs').appendChild(wrap);
+            const el = document.getElementById('botMsgs'); el.scrollTop = el.scrollHeight;
+            return wrap;
+        }
+        function showTyping() {
+            const wrap = document.createElement('div'); wrap.className = 'bmsg'; wrap.id = 'btyping';
+            wrap.innerHTML = `<div class="bav bot">🤖</div><div class="bbbl bot"><div class="typing-ind"><span></span><span></span><span></span></div></div>`;
+            document.getElementById('botMsgs').appendChild(wrap);
+            const el = document.getElementById('botMsgs'); el.scrollTop = el.scrollHeight;
+        }
+        function removeTyping() { const el = document.getElementById('btyping'); if (el) el.remove() }
+
+        async function sendBot() {
+            const q = document.getElementById('botInput').value.trim(); if (!q) return;
+            const botChk = checkUsage('bot');
+            if (!botChk.allowed) { showUpgradeModal('bot', botChk.resetsIn); return; }
+            document.getElementById('botInput').value = ''; document.getElementById('botInput').style.height = 'auto';
+            document.getElementById('botSend').disabled = true;
+            document.getElementById('botSugs').style.display = 'none';
+            botHistory.push({ role: 'user', content: q });
+            addBotMsg('user', `<p>${q}</p>`);
+            showTyping();
+            try {
+                const raw = await callAPI(BOT_SYS, botHistory, 600);
+                removeTyping();
+                botHistory.push({ role: 'assistant', content: raw });
+                if (botHistory.length > 20) botHistory = botHistory.slice(-20);
+                const formatted = raw.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>').replace(/\*(.*?)\*/g, '<em style="color:var(--accent2);font-style:normal">$1</em>').replace(/\n\n/g, '</p><p>').replace(/\n/g, '<br>');
+                addBotMsg('bot', `<p>${formatted}</p>`);
+                saveHist({ id: Date.now(), type: 'bot', q, title: q.length > 50 ? q.slice(0, 50) + '…' : q, date: new Date().toLocaleString('en-IN'), answer: raw });
+                recordUsage('bot');
+            } catch (e) { removeTyping(); addBotMsg('bot', `<p style="color:var(--coral)">Error: ${e.message}</p>`) }
+            document.getElementById('botSend').disabled = false;
+        }
+
+        // ─── HISTORY ──────────────────────────────────────────────────────────────
+        function renderHist() {
+            selectedHist.clear(); updateDelBtn();
+            const el = document.getElementById('hl');
+            if (!hist.length) { el.innerHTML = '<div class="es">No history yet.<br>Start researching or comparing to see entries here.</div>'; document.getElementById('histCount').textContent = ''; return }
+            document.getElementById('histCount').textContent = hist.length + ' entries';
+            const icon = { research: '🔍', compare: '⚖', bot: '🤖' };
+            const tcolor = { research: 'tp2', compare: 'tt', bot: 'tg' };
+            el.innerHTML = `<div class="hl">${hist.map(h => `<div class="hi" id="hi-${h.id}">
+    <div class="hi-chk" id="chk-${h.id}" onclick="toggleSel(${h.id})"></div>
+    <div class="hi-body" onclick="openHist(${h.id})">
+      <div class="hq">${h.title}</div>
+      <div class="hm">${h.date} · <span class="tag ${tcolor[h.type] || 'tp2'}" style="margin:0">${h.type}</span></div>
+    </div>
+    <div class="hi-actions">
+      <button class="hi-open" onclick="openHist(${h.id})">↗ Open</button>
+      <button class="hi-open" style="color:var(--coral)" onclick="deleteHist(${h.id}, event)">🗑 Delete</button>
+    </div>
+  </div>`).join('')}</div>`;
+        }
+
+        function toggleSel(id) {
+            const hi = document.getElementById('hi-' + id), chk = document.getElementById('chk-' + id);
+            if (selectedHist.has(id)) { selectedHist.delete(id); hi.classList.remove('sel'); chk.textContent = '' }
+            else { selectedHist.add(id); hi.classList.add('sel'); chk.textContent = '✓' }
+            updateDelBtn();
+        }
+        function updateDelBtn() {
+            const btn = document.getElementById('delSelBtn');
+            if (selectedHist.size > 0) { btn.classList.remove('hidden'); btn.textContent = `🗑 Delete (${selectedHist.size})` }
+            else btn.classList.add('hidden');
+        }
+        function selectAll() {
+            const allSel = selectedHist.size === hist.length;
+            hist.forEach(h => {
+                const hi = document.getElementById('hi-' + h.id), chk = document.getElementById('chk-' + h.id);
+                if (allSel) { selectedHist.delete(h.id); hi?.classList.remove('sel'); if (chk) chk.textContent = '' }
+                else { selectedHist.add(h.id); hi?.classList.add('sel'); if (chk) chk.textContent = '✓' }
+            });
+            updateDelBtn();
+        }
+        function deleteSelected() {
+            if (!selectedHist.size) return;
+            if (!confirm(`Delete ${selectedHist.size} selected ${selectedHist.size === 1 ? 'entry' : 'entries'}?`)) return;
+            hist = hist.filter(h => !selectedHist.has(h.id)); selectedHist.clear();
+            localStorage.setItem('mra_v5', JSON.stringify(hist)); renderHist();
+        }
+        function deleteHist(id, event) {
+            if (event) event.stopPropagation();
+            if (!confirm('Delete this entry?')) return;
+            hist = hist.filter(h => h.id !== id);
+            selectedHist.delete(id);
+            localStorage.setItem('mra_v5', JSON.stringify(hist)); renderHist();
+        }
+        function openHist(id) {
+            const e = hist.find(h => h.id === id); if (!e) return;
+            if (e.type === 'research') {
+                report = e.r; currentQuery = e.q; rivalsList = e.r?.relatable_companies || [];
+                sw('research', document.querySelector('.tab-bar .tab:nth-child(1)'));
+                document.getElementById('qi').value = e.q;
+                document.getElementById('pp').classList.remove('active');
+                if (rivalsList.length) { showRivalBanner(e.r, e.q); populateCmpSuggestions(e.r, e.q) }
+                rReport(e.r, e.q);
+                setTimeout(() => { document.querySelectorAll('.brf').forEach(el => el.style.width = el.dataset.p + '%') }, 200);
+                setTimeout(() => rRadar(e.r.radar), 300);
+            } else if (e.type === 'compare') {
+                sw('compare', document.getElementById('compareTab'));
+                document.getElementById('ma').value = e.a || ''; document.getElementById('mb').value = e.b || '';
+                if (e.cm) rCmp(e.a || 'A', e.b || 'B', e.cm);
+            } else {
+                sw('smartbot', document.querySelector('.tab-bar .tab:nth-child(3)'));
+                addBotMsg('user', `<p>${e.q}</p>`);
+                const fmt = e.answer.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>').replace(/\n\n/g, '</p><p>').replace(/\n/g, '<br>');
+                addBotMsg('bot', `<p>${fmt}</p>`);
+            }
+        }
+
+        // ─── EXPORTS ──────────────────────────────────────────────────────────────
+        function expJSON() { if (!report) return; dl(new Blob([JSON.stringify(report, null, 2)], { type: 'application/json' }), 'market_research.json') }
+        function expCSV() { if (!report?.competitors) return; const rows = [['Company', 'Website', 'Focus', 'Pricing', 'Strength', 'Weakness', 'Founded', 'HQ']]; report.competitors.forEach(c => rows.push([c.name, c.website, c.focus, c.pricing, c.strength, c.weakness, c.founded || '', c.hq || ''])); dl(new Blob([rows.map(r => r.map(v => `"${(v || '').toString().replace(/"/g, '""')}"`).join(',')).join('\n')], { type: 'text/csv' }), 'competitors.csv') }
+        function copyShare() { if (report) { navigator.clipboard.writeText(JSON.stringify(report, null, 2)); alert('Report JSON copied!') } }
+        function expAll() { if (!hist.length) { alert('No history to export.'); return } dl(new Blob([JSON.stringify(hist, null, 2)], { type: 'application/json' }), 'mra_history.json') }
+
+        document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.metaKey) run() });
+    </script>
+
+</body>
+
+</html>

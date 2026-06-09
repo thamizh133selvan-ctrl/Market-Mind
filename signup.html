@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sign Up - Market Mind</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,600;1,9..144,300&family=DM+Sans:wght@300;400;500&display=swap');
+
+        :root {
+            --bg: #0a0a0f;
+            --bg2: #111118;
+            --bg3: #18181f;
+            --bg4: #1e1e28;
+            --border: rgba(255, 255, 255, 0.07);
+            --border2: rgba(255, 255, 255, 0.13);
+            --text: #e8e8f0;
+            --muted: #7a7a8e;
+            --dim: #444458;
+            --accent: #7c6af7;
+            --accent2: #a78bfa;
+            --ag: rgba(124, 106, 247, 0.15);
+            --sans: 'DM Sans', sans-serif;
+            --serif: 'Fraunces', serif;
+            --mono: 'DM Mono', monospace;
+            --coral: #f87171;
+            --amber: #f59e0b;
+            --green: #34d399;
+        }
+
+        .lm {
+            --bg: #f4f4fb;
+            --bg2: #fff;
+            --bg3: #ededf5;
+            --bg4: #e4e4ef;
+            --border: rgba(0, 0, 0, 0.08);
+            --border2: rgba(0, 0, 0, 0.13);
+            --text: #1a1a2e;
+            --muted: #666680;
+            --dim: #c8c8de;
+            --accent: #6c5ce7;
+            --accent2: #8b7af5;
+            --ag: rgba(108, 92, 231, 0.1);
+            --coral: #de3545;
+            --amber: #d97706;
+            --green: #16a34a;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0
+        }
+
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: var(--sans);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow-x: hidden;
+            transition: background .3s, color .3s
+        }
+
+        body:not(.lm)::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background-image: linear-gradient(rgba(124, 106, 247, .025) 1px, transparent 1px), linear-gradient(90deg, rgba(124, 106, 247, .025) 1px, transparent 1px);
+            background-size: 44px 44px;
+            pointer-events: none;
+            z-index: 0
+        }
+
+        body:not(.lm)::after {
+            content: '';
+            position: fixed;
+            top: -20%;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 900px;
+            height: 500px;
+            background: radial-gradient(ellipse, rgba(124, 106, 247, .09) 0%, transparent 70%);
+            pointer-events: none;
+            z-index: 0
+        }
+
+        .signup-container {
+            position: relative;
+            z-index: 1;
+            width: 100%;
+            max-width: 440px;
+            padding: 40px 20px;
+            animation: fadeIn 0.6s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .icard {
+            background: var(--bg2);
+            border: 1px solid var(--border2);
+            border-radius: 20px;
+            padding: 32px;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
+        }
+
+        .icard::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, var(--accent), transparent);
+            opacity: .5
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 32px;
+        }
+
+        h1 {
+            font-family: var(--serif);
+            font-size: 28px;
+            font-weight: 300;
+            margin-bottom: 8px;
+        }
+
+        h1 em {
+            font-style: italic;
+            color: var(--accent2);
+        }
+
+        .tagline {
+            font-size: 13px;
+            color: var(--muted);
+            font-weight: 300;
+        }
+
+        form {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .ilabel {
+            font-family: var(--mono);
+            font-size: 9px;
+            color: var(--muted);
+            letter-spacing: .1em;
+            text-transform: uppercase;
+        }
+
+        input[type=text],
+        input[type=email],
+        input[type=password] {
+            background: var(--bg3);
+            border: 1px solid var(--border2);
+            border-radius: 10px;
+            padding: 11px 13px;
+            font-family: var(--sans);
+            font-size: 13px;
+            color: var(--text);
+            outline: none;
+            width: 100%;
+            transition: all .2s;
+        }
+
+        input:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px var(--ag);
+            background: var(--bg4);
+        }
+
+        .error-msg {
+            background: rgba(248, 113, 113, 0.1);
+            border: 1px solid rgba(248, 113, 113, 0.25);
+            color: var(--coral);
+            border-radius: 10px;
+            padding: 12px 14px;
+            font-size: 13px;
+            line-height: 1.4;
+            margin-top: 5px;
+            margin-bottom: 5px;
+            animation: slideDown 0.3s ease-out;
+            word-break: break-word;
+        }
+
+        @keyframes slideDown {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .password-wrapper {
+            position: relative;
+            display: flex;
+            align-items: center;
+            width: 100%;
+        }
+
+        .password-toggle {
+            position: absolute;
+            right: 14px;
+            background: transparent;
+            border: none;
+            color: var(--muted);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0;
+            transition: color 0.2s;
+            z-index: 2;
+        }
+
+        .password-toggle:hover {
+            color: var(--accent2);
+        }
+
+        .password-wrapper input {
+            padding-right: 40px !important;
+        }
+
+        .password-strength-container {
+            margin-top: 6px;
+            transition: all 0.3s ease;
+        }
+
+        .password-strength-bar {
+            height: 4px;
+            background: var(--border2);
+            border-radius: 2px;
+            overflow: hidden;
+            margin-bottom: 4px;
+        }
+
+        .strength-fill {
+            height: 100%;
+            width: 0;
+            background: var(--coral);
+            transition: width 0.3s ease, background-color 0.3s ease;
+        }
+
+        .strength-label {
+            font-size: 11px;
+            color: var(--muted);
+            font-weight: 500;
+        }
+
+        .checkbox-group {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            margin-top: 4px;
+        }
+
+        .checkbox-group input {
+            margin-top: 3px;
+            accent-color: var(--accent);
+        }
+
+        .checkbox-group label {
+            font-size: 12px;
+            color: var(--muted);
+            line-height: 1.4;
+        }
+
+        .pbtn {
+            background: var(--accent);
+            color: #fff;
+            border: none;
+            border-radius: 10px;
+            padding: 13px;
+            font-family: var(--sans);
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all .2s;
+            margin-top: 10px;
+            box-shadow: 0 8px 20px rgba(124, 106, 247, 0.25);
+        }
+
+        .pbtn:hover {
+            background: var(--accent2);
+            transform: translateY(-1px);
+            box-shadow: 0 12px 24px rgba(124, 106, 247, 0.35);
+        }
+
+        .footer-links {
+            margin-top: 24px;
+            text-align: center;
+        }
+
+        .link {
+            color: var(--muted);
+            font-size: 13px;
+            text-decoration: none;
+            transition: color .2s;
+        }
+
+        .link:hover {
+            color: var(--accent2);
+        }
+
+        .link em {
+            font-style: normal;
+            color: var(--accent2);
+            font-weight: 500;
+        }
+
+        .theme-toggle {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: var(--bg3);
+            border: 1px solid var(--border2);
+            color: var(--muted);
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all .2s;
+            z-index: 10;
+        }
+
+        .theme-toggle:hover {
+            border-color: var(--accent);
+            color: var(--accent2);
+        }
+
+        .back-home {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--muted);
+            text-decoration: none;
+            font-size: 13px;
+            font-family: var(--mono);
+            z-index: 10;
+            transition: color .2s;
+        }
+
+        .back-home:hover {
+            color: var(--accent2);
+        }
+    </style>
+</head>
+
+<body class="">
+
+
+    <button class="theme-toggle" id="themeToggle" title="Toggle Theme">
+        <svg id="moon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+        <svg id="sun" style="display:none" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+    </button>
+
+    <div class="signup-container">
+        <div class="icard">
+            <header>
+                <h1>Create <em>Account</em></h1>
+                <p class="tagline">Start your Market Mind journey today</p>
+            </header>
+
+            <form id="signupForm">
+                <div id="signupError" class="error-msg" style="display: none;"></div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="ilabel">First Name</label>
+                        <input type="text" id="sFirstName" placeholder="John" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="ilabel">Last Name</label>
+                        <input type="text" id="sLastName" placeholder="Doe" required>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="ilabel">Email Address</label>
+                    <input type="email" id="sEmail" placeholder="name@company.com" required>
+                </div>
+                <div class="form-group">
+                    <label class="ilabel">Password</label>
+                    <div class="password-wrapper">
+                        <input type="password" id="sPassword" placeholder="••••••••" required>
+                        <button type="button" class="password-toggle" id="sPasswordToggle" title="Show/Hide Password">
+                            <svg class="eye-open" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                            <svg class="eye-closed" style="display:none" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.52 13.52 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" y1="2" x2="22" y2="22"/></svg>
+                        </button>
+                    </div>
+                    <!-- Password strength indicator -->
+                    <div class="password-strength-container" id="strengthContainer" style="display:none">
+                        <div class="password-strength-bar">
+                            <div class="strength-fill" id="strengthFill"></div>
+                        </div>
+                        <div class="strength-label" id="strengthLabel">Weak password</div>
+                    </div>
+                </div>
+                <div class="checkbox-group">
+                    <input type="checkbox" id="terms" required>
+                    <label for="terms">I agree to the <a href="#" class="link">Terms of Service</a> and <a href="#" class="link">Privacy Policy</a></label>
+                </div>
+                <button type="submit" class="pbtn" id="sBtn">Create Account</button>
+            </form>
+
+            <div class="footer-links">
+                <a href="index.html" class="link">Already have an account? <em>Sign in</em></a>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const body = document.body;
+        const themeToggle = document.getElementById('themeToggle');
+        const sun = document.getElementById('sun');
+        const moon = document.getElementById('moon');
+
+        // Check for saved theme
+        const savedTheme = localStorage.getItem('theme');
+        if (savedTheme === 'lm') {
+            body.classList.add('lm');
+            sun.style.display = 'block';
+            moon.style.display = 'none';
+        }
+
+        themeToggle.addEventListener('click', () => {
+            body.classList.toggle('lm');
+            const isLM = body.classList.contains('lm');
+            localStorage.setItem('theme', isLM ? 'lm' : 'dm');
+            
+            sun.style.display = isLM ? 'block' : 'none';
+            moon.style.display = isLM ? 'none' : 'block';
+        });
+
+        // Password Visibility Toggle
+        const sPassword = document.getElementById('sPassword');
+        const sPasswordToggle = document.getElementById('sPasswordToggle');
+        if (sPasswordToggle && sPassword) {
+            sPasswordToggle.addEventListener('click', () => {
+                const isPrivate = sPassword.type === 'password';
+                sPassword.type = isPrivate ? 'text' : 'password';
+                sPasswordToggle.querySelector('.eye-open').style.display = isPrivate ? 'none' : 'block';
+                sPasswordToggle.querySelector('.eye-closed').style.display = isPrivate ? 'block' : 'none';
+            });
+        }
+
+        // Password Strength Indicator
+        const strengthContainer = document.getElementById('strengthContainer');
+        const strengthFill = document.getElementById('strengthFill');
+        const strengthLabel = document.getElementById('strengthLabel');
+
+        if (sPassword) {
+            sPassword.addEventListener('input', () => {
+                const val = sPassword.value;
+                if (!val) {
+                    strengthContainer.style.display = 'none';
+                    return;
+                }
+                strengthContainer.style.display = 'block';
+                let score = 0;
+                if (val.length >= 6) score++;
+                if (val.length >= 10) score++;
+                if (/[A-Z]/.test(val)) score++;
+                if (/[0-9]/.test(val)) score++;
+                if (/[^A-Za-z0-9]/.test(val)) score++;
+
+                let pct = (score / 5) * 100;
+                strengthFill.style.width = pct + '%';
+
+                if (score <= 2) {
+                    strengthFill.style.backgroundColor = 'var(--coral)';
+                    strengthLabel.textContent = 'Weak password';
+                    strengthLabel.style.color = 'var(--coral)';
+                } else if (score <= 4) {
+                    strengthFill.style.backgroundColor = 'var(--amber)';
+                    strengthLabel.textContent = 'Medium password';
+                    strengthLabel.style.color = 'var(--amber)';
+                } else {
+                    strengthFill.style.backgroundColor = 'var(--green)';
+                    strengthLabel.textContent = 'Strong password';
+                    strengthLabel.style.color = 'var(--green)';
+                }
+            });
+        }
+    </script>
+</body>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+        import { getAuth, createUserWithEmailAndPassword, updateProfile } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyB7Mc4UAW6wVbmURELGI8HmPpRwrd4eycc",
+            authDomain: "market-research-agent-f9748.firebaseapp.com",
+            projectId: "market-research-agent-f9748",
+            storageBucket: "market-research-agent-f9748.firebasestorage.app",
+            messagingSenderId: "1061116280190",
+            appId: "1:1061116280190:web:66e713815437aa7d2cc72f",
+            measurementId: "G-3RLENFC839"
+        };
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+
+        document.getElementById('signupForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = document.getElementById('sBtn');
+            const errorDiv = document.getElementById('signupError');
+            errorDiv.style.display = 'none';
+            errorDiv.textContent = '';
+
+            const originalText = btn.textContent;
+            btn.textContent = 'Creating...';
+            btn.disabled = true;
+            try {
+                const userCredential = await createUserWithEmailAndPassword(auth, document.getElementById('sEmail').value, document.getElementById('sPassword').value);
+                await updateProfile(userCredential.user, {
+                    displayName: document.getElementById('sFirstName').value + " " + document.getElementById('sLastName').value
+                });
+                window.location.href = "dashboard.html";
+            } catch (error) {
+                let msg = error.message;
+                if (error.code === 'auth/email-already-in-use') {
+                    msg = "An account already exists with this email address.";
+                } else if (error.code === 'auth/weak-password') {
+                    msg = "Password should be at least 6 characters.";
+                } else if (error.code === 'auth/invalid-email') {
+                    msg = "Please enter a valid email address.";
+                }
+                errorDiv.textContent = msg;
+                errorDiv.style.display = 'block';
+                btn.textContent = originalText;
+                btn.disabled = false;
+            }
+        });
+    </script>
+</html>
