@@ -1736,6 +1736,7 @@
                 <div class="usage-pill" id="pill-bot" title="Smart Bot messages remaining (resets every 3h)">🤖 10/10</div>
             </div>
             <div style="display: flex; gap: 10px; align-items: center;">
+                <button id="adminHeaderBtn" onclick="sw('admin', document.getElementById('adminTab'))" style="display:none; background: rgba(248,113,113,.15); color: var(--coral); border: 1px solid var(--coral); padding: 6px 14px; border-radius: 20px; font-size: 11px; font-weight: 500; cursor: pointer;">⚙️ Admin Panel</button>
                 <button onclick="showUpgradeModal('manual')" style="background: var(--accent); color: white; border: none; padding: 6px 14px; border-radius: 20px; font-size: 11px; font-weight: 500; cursor: pointer; transition: background 0.2s; white-space: nowrap; box-shadow: 0 4px 10px rgba(124,106,247,0.3);" onmouseover="this.style.background='var(--accent2)'" onmouseout="this.style.background='var(--accent)'">⚡ Upgrade</button>
                 <div class="user-dropdown-container">
                     <div class="user-menu" id="userMenuBtn">
@@ -2059,8 +2060,9 @@
                     window._plan = 'free';
                 }
                 // Show admin tab only for admin
-                if (user.email === ADMIN_EMAIL) {
-                    document.getElementById('adminTab').style.display = 'block';
+                if (user.email && user.email.trim().toLowerCase() === ADMIN_EMAIL.trim().toLowerCase()) {
+                    document.getElementById('adminTab').style.display = 'inline-block';
+                    document.getElementById('adminHeaderBtn').style.display = 'block';
                     window._isAdmin = true;
                 }
                 document.getElementById('usagePills').style.display = 'flex';
