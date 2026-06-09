@@ -1701,6 +1701,25 @@
             cursor: pointer; transition: all .2s; text-align: center;
         }
         .upgrade-later:hover { border-color: var(--accent); color: var(--accent2); }
+
+        /* ── ADMIN PANEL ─────────────────────────────────────────────────── */
+        #adminTab { background: linear-gradient(135deg, rgba(248,113,113,.12), rgba(124,106,247,.12)); border-color: rgba(248,113,113,.3); color: var(--coral); }
+        #adminTab.active { background: rgba(248,113,113,.15); border-color: var(--coral); }
+        .admin-table { width:100%; border-collapse:collapse; }
+        .admin-table th { font-family:var(--mono); font-size:9px; color:var(--muted); letter-spacing:.07em; text-transform:uppercase; padding:10px 14px; text-align:left; border-bottom:1px solid var(--border2); }
+        .admin-table td { padding:11px 14px; font-size:13px; border-bottom:1px solid var(--border); vertical-align:middle; }
+        .admin-table tr:hover td { background:var(--bg3); }
+        .plan-badge { font-family:var(--mono); font-size:10px; padding:3px 10px; border-radius:20px; font-weight:500; letter-spacing:.04em; }
+        .plan-badge.free { background:rgba(122,122,142,.12); color:var(--muted); }
+        .plan-badge.pro { background:rgba(124,106,247,.18); color:var(--accent2); border:1px solid rgba(124,106,247,.3); }
+        .plan-toggle { background:var(--bg3); border:1px solid var(--border2); color:var(--text); border-radius:7px; padding:6px 13px; font-size:11px; cursor:pointer; transition:all .2s; font-family:var(--sans); }
+        .plan-toggle:hover { border-color:var(--accent); color:var(--accent2); }
+        .plan-toggle.to-pro { background:rgba(124,106,247,.1); border-color:var(--accent); color:var(--accent2); }
+        .plan-toggle.to-free { background:rgba(248,113,113,.08); border-color:rgba(248,113,113,.4); color:var(--coral); }
+        .admin-stats { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-bottom:16px; }
+        .admin-stat { background:var(--bg2); border:1px solid var(--border2); border-radius:12px; padding:14px 16px; }
+        .admin-stat-val { font-size:22px; font-weight:600; color:var(--accent2); font-family:var(--mono); }
+        .admin-stat-lbl { font-size:10px; color:var(--muted); font-family:var(--mono); text-transform:uppercase; letter-spacing:.06em; margin-top:3px; }
     </style>
 
 </head>
@@ -1746,6 +1765,7 @@
             <button class="tab" onclick="sw('compare',this)" id="compareTab">⚖ Compare</button>
             <button class="tab" onclick="sw('smartbot',this)">🤖 Smart Bot</button>
             <button class="tab" onclick="sw('history',this)">📋 History</button>
+            <button class="tab" onclick="sw('admin',this)" id="adminTab" style="display:none">🛡 Admin</button>
         </div>
 
         <!-- ═══════════ RESEARCH TAB ═══════════ -->
@@ -1931,6 +1951,23 @@
             </div>
         </div>
 
+        <!-- ═══════════ ADMIN TAB ═══════════ -->
+        <div class="tab-panel" id="tab-admin">
+            <div class="hist-toolbar">
+                <div class="hist-toolbar-l">
+                    <span style="font-family:var(--mono);font-size:11px;color:var(--coral)">🛡 Admin Panel</span>
+                    <span class="hist-count" id="adminUserCount"></span>
+                </div>
+                <button class="hbtn" onclick="window.loadAdminPanel()">⟳ Refresh</button>
+            </div>
+            <div id="adminStats" class="admin-stats" style="display:none">
+                <div class="admin-stat"><div class="admin-stat-val" id="statTotal">0</div><div class="admin-stat-lbl">Total Users</div></div>
+                <div class="admin-stat"><div class="admin-stat-val" id="statPro" style="color:var(--accent2)">0</div><div class="admin-stat-lbl">Pro Users</div></div>
+                <div class="admin-stat"><div class="admin-stat-val" id="statFree" style="color:var(--muted)">0</div><div class="admin-stat-lbl">Free Users</div></div>
+            </div>
+            <div id="adminList"><div class="es">Loading users…</div></div>
+        </div>
+
     </div><!-- end .app -->
 
     <!-- ═══════════ UPGRADE MODAL ═══════════ -->
@@ -1973,6 +2010,7 @@
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
         import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+        import { getFirestore, doc, getDoc, setDoc, getDocs, collection, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
         const firebaseConfig = {
             apiKey: "AIzaSyB7Mc4UAW6wVbmURELGI8HmPpRwrd4eycc",
@@ -1985,8 +2023,11 @@
         };
         const app = initializeApp(firebaseConfig);
         const auth = getAuth(app);
+        const db = getFirestore(app);
 
-        onAuthStateChanged(auth, (user) => {
+        const ADMIN_EMAIL = 'thamizh133selvan@gmail.com';
+
+        onAuthStateChanged(auth, async (user) => {
             if (!user) {
                 window.location.href = "index.html";
             } else {
@@ -1995,9 +2036,33 @@
                 document.getElementById('uName').textContent = nm;
                 document.getElementById('uEmail').textContent = em;
                 document.getElementById('uaInits').textContent = nm.split(' ').map(n=>n[0]).join('').substring(0,2).toUpperCase();
-                // Usage system init
                 window._uid = user.uid;
-                window._plan = 'free'; // set to 'pro' once payment is verified
+                window._plan = 'free';
+                // Fetch/create user plan from Firestore
+                try {
+                    const userRef = doc(db, 'users', user.uid);
+                    const snap = await getDoc(userRef);
+                    if (!snap.exists()) {
+                        await setDoc(userRef, {
+                            uid: user.uid,
+                            email: user.email,
+                            displayName: nm,
+                            plan: 'free',
+                            createdAt: new Date().toISOString()
+                        });
+                        window._plan = 'free';
+                    } else {
+                        window._plan = snap.data().plan || 'free';
+                    }
+                } catch(e) {
+                    console.warn('Firestore unavailable, defaulting to free plan:', e.message);
+                    window._plan = 'free';
+                }
+                // Show admin tab only for admin
+                if (user.email === ADMIN_EMAIL) {
+                    document.getElementById('adminTab').style.display = 'block';
+                    window._isAdmin = true;
+                }
                 document.getElementById('usagePills').style.display = 'flex';
                 updateUsagePills();
             }
@@ -2018,11 +2083,62 @@
             uDrop.classList.remove('active');
         });
 
+        // ─── ADMIN PANEL ──────────────────────────────────────────────────────────
+        window.loadAdminPanel = async function() {
+            const el = document.getElementById('adminList');
+            if (!el || !window._isAdmin) return;
+            el.innerHTML = '<div class="es"><div class="sp"></div>&nbsp; Loading users…</div>';
+            try {
+                const snap = await getDocs(collection(db, 'users'));
+                if (snap.empty) { el.innerHTML = '<div class="es">No users registered yet.</div>'; return; }
+                const users = [];
+                snap.forEach(d => users.push({ id: d.id, ...d.data() }));
+                users.sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+                const total = users.length;
+                const proCount = users.filter(u => u.plan === 'pro').length;
+                const freeCount = total - proCount;
+                document.getElementById('adminStats').style.display = 'grid';
+                document.getElementById('statTotal').textContent = total;
+                document.getElementById('statPro').textContent = proCount;
+                document.getElementById('statFree').textContent = freeCount;
+                document.getElementById('adminUserCount').textContent = total + ' users';
+                el.innerHTML = `<table class="admin-table">
+                    <thead><tr><th>Name</th><th>Email</th><th>Joined</th><th>Plan</th><th>Action</th></tr></thead>
+                    <tbody>${users.map(u => {
+                        const plan = u.plan || 'free';
+                        const isPro = plan === 'pro';
+                        const isAdminRow = u.email === ADMIN_EMAIL;
+                        return `<tr>
+                            <td><strong>${u.displayName || '—'}</strong>${isAdminRow ? ' <span style="font-family:var(--mono);font-size:9px;color:var(--coral);background:rgba(248,113,113,.1);padding:2px 6px;border-radius:4px">ADMIN</span>' : ''}</td>
+                            <td style="font-family:var(--mono);font-size:11px;color:var(--muted)">${u.email}</td>
+                            <td style="font-size:11px;color:var(--muted)">${u.createdAt ? new Date(u.createdAt).toLocaleDateString('en-IN') : '—'}</td>
+                            <td><span class="plan-badge ${plan}">${isPro ? '⚡ Pro' : 'Free'}</span></td>
+                            <td>${isAdminRow ? '<span style="font-size:11px;color:var(--muted);font-family:var(--mono)">owner</span>' : `<button class="plan-toggle ${isPro ? 'to-free' : 'to-pro'}" onclick="window.toggleUserPlan('${u.uid || u.id}','${plan}')">${isPro ? '↓ Downgrade' : '⚡ Activate Pro'}</button>`}</td>
+                        </tr>`;
+                    }).join('')}</tbody>
+                </table>`;
+            } catch(e) {
+                el.innerHTML = `<div class="es" style="color:var(--coral)">⚠ ${e.message}<br><small style="font-family:var(--mono)">Update Firestore rules to allow admin read access.</small></div>`;
+            }
+        };
+
+        window.toggleUserPlan = async function(uid, currentPlan) {
+            const newPlan = currentPlan === 'pro' ? 'free' : 'pro';
+            const label = newPlan === 'pro' ? 'Activate Pro' : 'Downgrade to Free';
+            if (!confirm(`${label} for this user?`)) return;
+            try {
+                await updateDoc(doc(db, 'users', uid), { plan: newPlan });
+                await window.loadAdminPanel();
+            } catch(e) {
+                alert('Error: ' + e.message);
+            }
+        };
+
     </script>
     <script>
         // ─── CONFIG ───────────────────────────────────────────────────────────────
-        let Your_api_key = "YOUR_GROQ_API_KEY"; // Replace with your actual Groq API key
-        let GROQ_API_KEY = Your_api_key;
+        // API key is stored in Vercel environment variables (never exposed to browser)
+        const GROQ_PROXY = '/api/groq';
 
         // ─── STATE ────────────────────────────────────────────────────────────────
         let report = null, hist = JSON.parse(localStorage.getItem('mra_v5') || '[]');
@@ -2170,7 +2286,7 @@ Evaluate: Market Size, Growth Rate, Competition Level, Entry Barriers, Profitabi
         function sq(el) { document.getElementById('qi').value = el.textContent }
         function autoH(el) { el.style.height = 'auto'; el.style.height = Math.min(el.scrollHeight, 100) + 'px' }
         function toggleTheme() { dark = !dark; document.body.classList.toggle('lm', !dark); document.getElementById('tbtn').textContent = dark ? '☀ Light' : '🌙 Dark'; if (rChart) { rChart.destroy(); rChart = null } if (report) setTimeout(() => rRadar(report.radar), 200) }
-        function sw(id, btn) { document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active')); document.querySelectorAll('.tab').forEach(b => b.classList.remove('active')); document.getElementById('tab-' + id).classList.add('active'); btn.classList.add('active'); if (id === 'history') renderHist() }
+        function sw(id, btn) { document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active')); document.querySelectorAll('.tab').forEach(b => b.classList.remove('active')); document.getElementById('tab-' + id).classList.add('active'); btn.classList.add('active'); if (id === 'history') renderHist(); if (id === 'admin' && window.loadAdminPanel) window.loadAdminPanel(); }
         function ss(i, st) { const e = document.getElementById('s' + i); if (!e) return; e.className = 'step ' + st; const ic = e.querySelector('.sico'); ic.innerHTML = st === 'active' ? '<div class="sp"></div>' : st === 'done' ? '✓' : (i + 1) }
         function err(m, id = 'ep') { const el = document.getElementById(id); el.textContent = m; el.classList.add('active') }
         function dl(b, n) { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = n; a.click(); URL.revokeObjectURL(a.href) }
@@ -2179,12 +2295,9 @@ Evaluate: Market Size, Growth Rate, Competition Level, Entry Barriers, Profitabi
         function saveHist(e) { hist.unshift(e); if (hist.length > 30) hist = hist.slice(0, 30); localStorage.setItem('mra_v5', JSON.stringify(hist)) }
 
         async function callAPI(system, messages, maxTok = 3500) {
-            const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+            const res = await fetch(GROQ_PROXY, {
                 method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${GROQ_API_KEY}`
-                },
+                headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
                     model: 'llama-3.3-70b-versatile',
                     max_tokens: maxTok,
@@ -2193,7 +2306,7 @@ Evaluate: Market Size, Growth Rate, Competition Level, Entry Barriers, Profitabi
             });
             if (!res.ok) {
                 const e = await res.json();
-                if (res.status === 401) throw new Error('Invalid Groq API Key.');
+                if (res.status === 401) throw new Error('API key error. Check Vercel environment variables.');
                 throw new Error(e.error?.message || 'API error');
             }
             const d = await res.json(); return d.choices[0].message.content.trim();
